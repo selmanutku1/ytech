@@ -1,0 +1,6 @@
+{
+  "name": "Yeşilay Bilgi Yönetim Sistemi",
+  "description": "Yeşilay Türkiye geneli şube, YEDAM, REHAB, gençlik merkezleri, taşınmazlar ve Genel Merkez teşkilat yönetim paneli",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
