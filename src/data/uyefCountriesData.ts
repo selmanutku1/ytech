@@ -30,7 +30,7 @@ export interface UyefCountry {
 
 export const UYEF_FULL_NAME = 'Uluslararası Yeşilay Federasyonu';
 export const UYEF_SHORT_NAME = 'UYEF';
-export const UYEF_LOGO_URL = '/assets/aistudio/uyef-logo_666f7f0b.png';
+export const UYEF_LOGO_URL = '/assets/aistudio/images__2___1__1a18b6c5.png';
 
 export const UYEF_WORLD_CENTER = { lat: 21.5, lng: 34.0 };
 export const UYEF_WORLD_ZOOM = 2.4;

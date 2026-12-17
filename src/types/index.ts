@@ -127,7 +127,7 @@ export interface CompanyMetric {
   ciro: string;
   aktifProjeler: number;
   yonetimKuruluBaskani: string;
-  genelMudur: string;
+  genelMudur?: string;
   ozet: string;
   departmanlar: { name: string; count: number }[];
   projeler: { name: string; status: string; progress: number; desc: string }[];

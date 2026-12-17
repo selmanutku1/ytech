@@ -39,7 +39,7 @@ export const MEDENI_DURUM: ChartSegment[] = [
   { label: 'Bekar', value: 336, color: '#f59e0b' },
 ];
 
-// Detaylı Kamp Merkezleri Verisi (Düzce Yaylagöl Uluslararası Kamp Merkezi & Osmaniye Kamp Merkezi)
+// Detaylı Kamp Merkezi Verisi (Düzce Yaylagöl Uluslararası Kamp Merkezi)
 export const CAMP_CENTERS: CampCenter[] = [
   {
     id: 'duzce_yaylagol',
@@ -96,57 +96,6 @@ export const CAMP_CENTERS: CampCenter[] = [
       { ad: 'Uluslararası Balkan & Kafkasya Gençlik Kampı', tarih: '08-15 Temmuz 2026', kontenjan: 250, durum: 'Kontenjan Dolmak Üzere' },
       { ad: 'TBM Lise Akran Eğitimi Doğa Kampı', tarih: '03-09 Ağustos 2026', kontenjan: 240, durum: 'Planlandı' },
       { ad: 'Güz Dönemi Teknoloji Detoksu Kampı', tarih: '14-20 Eylül 2026', kontenjan: 180, durum: 'Taslak' }
-    ]
-  },
-  {
-    id: 'osmaniye_kamp',
-    name: 'Osmaniye Kamp Merkezi',
-    fullName: 'Yeşilay Osmaniye Aslantaş Doğa ve Gençlik Kamp Merkezi',
-    city: 'Osmaniye',
-    district: 'Kadirli / Aslantaş Barajı & Milli Park Havzası',
-    provinceId: 'osmaniye',
-    plate: 80,
-    capacity: 180,
-    tentCapacity: 250,
-    totalArea: '85.000 m² (Milli Park & Baraj Gölü Kıyısı)',
-    type: 'Doğa Sporları, Su Sporları ve İzcilik Kampı',
-    status: 'Dönemsel Kamplar Aktif',
-    koordinator: 'Mehmet Ali Bozkurt',
-    iletisim: '0328 814 19 20 · osmaniyekamp@yesilay.org.tr',
-    adres: 'Aslantaş Milli Park Yolu, Kadirli / OSMANİYE',
-    aciklama: 'Osmaniye Kadirli’de, Karatepe-Aslantaş Milli Parkı ile baraj gölünün kesiştiği doğa harikası bir vadi platosunda yer alan merkez; Çukurova ve Güneydoğu Anadolu başta olmak üzere tüm Türkiye’den gençlere doğa sporları, izcilik, kano ve durgun su eğitimleri, karakter inşası ve bağımsız yaşam felsefesi kazandırmaktadır.',
-    badge: 'Milli Park & Su Sporları',
-    ozellikler: [
-      '180 yatak kapasiteli iklimlendirmeli konforlu gençlik konaklama blokları',
-      '250 kişilik gölgelikli çadır kurma ve izci kamp platformları',
-      'Aslantaş Baraj Gölü durgun su kano, kürek ve cankurtaran eğitim iskelesi',
-      'Geleneksel okçuluk poligonu, bocce, dart ve tırmanış ağı sahaları',
-      'Çok amaçlı sentetik çim futbol, voleybol ve basketbol sahaları',
-      'Açık hava cep sineması ve gökyüzü astronomi gözlem tepesi',
-      'Akdeniz maki ve orman bitki örtüsü botanik rotası ve çevre laboratuvarı',
-      'Psikolojik danışmanlık, akran mentörlüğü ve grup terapi odaları'
-    ],
-    etkinlikler: [
-      'Çukurova Bölgesel Gençlik ve Doğa Kampı',
-      'İzcilik Temel Becerileri ve Hayatta Kalma (Survival) Atölyesi',
-      'Kano ve Durgun Su Sporları Başlangıç Eğitimleri',
-      'Yeşil Sahne Açık Hava Sanat, Tiyatro ve Şiir Akşamları',
-      'Sağlıklı Beslenme, Spor ve Bağımsızlık Çalıştayları',
-      'Karatepe-Aslantaş Tarih, Arkeoloji ve Doğa Keşif Yürüyüşleri'
-    ],
-    donanimlar: [
-      { label: 'Konaklama', desc: '180 Yataklı Modern Odalar + 250 Kişilik Çadır Kamp Alanı' },
-      { label: 'Su Sporları İskelesi', desc: 'Baraj Gölü Üzerinde 20 Kano ve Güvenlik Zodyak Botu İskelesi' },
-      { label: 'Yemek ve Sosyal Alan', desc: '300 Kişilik Yemekhane ve Açık Doğa Kafe Alanı' },
-      { label: 'Spor Tesisleri', desc: 'Sentetik Saha, Voleybol Kortu, Geleneksel Okçuluk Alanı' },
-      { label: 'Atölye Çadırları', desc: '3 Adet Klimalı Grup Çalışma, Sanat ve Seminer Çadırı' },
-      { label: 'Sağlık İstasyonu', desc: 'Sürekli İlk Yardım ve Sağlık Personeli Nöbet Birimi' }
-    ],
-    donemler: [
-      { ad: 'Bahar Üniversite Gençlik Doğa & Kano Kampı', tarih: '22-27 Mayıs 2026', kontenjan: 160, durum: 'Kayıtlar Açık' },
-      { ad: 'Çukurova Bölgesi Gençlik Spor Kampı', tarih: '12-17 Temmuz 2026', kontenjan: 180, durum: 'Planlandı' },
-      { ad: 'Yeşilay İzcilik ve Doğa Yaz Kampı', tarih: '18-24 Ağustos 2026', kontenjan: 175, durum: 'Planlandı' },
-      { ad: 'Gençlik Güz Kampı & Doğa Atölyesi', tarih: '20-25 Ekim 2026', kontenjan: 150, durum: 'Taslak' }
     ]
   }
 ];
@@ -374,10 +323,10 @@ export const TURKEY_PROVINCES: ProvinceData[] = [
     "region": "İç Anadolu",
     "subeCount": 4,
     "yedamCount": 5,
-    "rehapCount": 1,
+    "rehapCount": 0,
     "genclikCount": 1,
     "tasinmazCount": 18,
-    "total": 29,
+    "total": 28,
     "coordinates": {
       "x": 38,
       "y": 37
@@ -440,13 +389,6 @@ export const TURKEY_PROVINCES: ProvinceData[] = [
         "photos": [
           "/assets/aistudio/Ankara_Yenimahalle_YEDAM_1_ae132e4d.png"
         ]
-      }
-    ],
-    "rehaplar": [
-      {
-        "name": "Ankara Yataklı Bağımlılık Rehabilitasyon Merkezi (REHAB)",
-        "kapasite": 50,
-        "doluluk": "%88"
       }
     ],
     "genclikler": [
@@ -868,9 +810,9 @@ export const TURKEY_PROVINCES: ProvinceData[] = [
     ],
     "rehaplar": [
       {
-        "name": "Bursa Yataklı Bağımlılık Rehabilitasyon Merkezi (REHAB)",
+        "name": "Bursa Nilüfer Yataklı Bağımlılık Rehabilitasyon Merkezi (REHAB)",
         "kapasite": 50,
-        "doluluk": "%88"
+        "doluluk": "%92"
       }
     ],
     "genclikler": [
@@ -1053,10 +995,10 @@ export const TURKEY_PROVINCES: ProvinceData[] = [
     "region": "Güneydoğu Anadolu",
     "subeCount": 1,
     "yedamCount": 1,
-    "rehapCount": 0,
+    "rehapCount": 1,
     "genclikCount": 0,
     "tasinmazCount": 2,
-    "total": 4,
+    "total": 5,
     "coordinates": {
       "x": 72,
       "y": 54
@@ -1085,6 +1027,13 @@ export const TURKEY_PROVINCES: ProvinceData[] = [
         "photos": [
           "/assets/aistudio/Diyarbakir_Kayapinar_YEDAM_1_eb431e4d.png"
         ]
+      }
+    ],
+    "rehaplar": [
+      {
+        "name": "Diyarbakır Sur Yataklı Bağımlılık Rehabilitasyon Merkezi (REHAB)",
+        "kapasite": 50,
+        "doluluk": "%86"
       }
     ]
   },
@@ -1582,10 +1531,10 @@ export const TURKEY_PROVINCES: ProvinceData[] = [
     "region": "Marmara",
     "subeCount": 15,
     "yedamCount": 12,
-    "rehapCount": 1,
+    "rehapCount": 0,
     "genclikCount": 2,
     "tasinmazCount": 42,
-    "total": 72,
+    "total": 71,
     "coordinates": {
       "x": 19.5,
       "y": 24.5
@@ -2090,13 +2039,6 @@ export const TURKEY_PROVINCES: ProvinceData[] = [
         ]
       }
     ],
-    "rehaplar": [
-      {
-        "name": "İstanbul Yataklı Bağımlılık Rehabilitasyon Merkezi (REHAB)",
-        "kapasite": 50,
-        "doluluk": "%88"
-      }
-    ],
     "genclikler": [
       {
         "name": "İstanbul Yeşilay Gençlik Merkezi",
@@ -2298,10 +2240,10 @@ export const TURKEY_PROVINCES: ProvinceData[] = [
     "region": "İç Anadolu",
     "subeCount": 1,
     "yedamCount": 1,
-    "rehapCount": 0,
+    "rehapCount": 1,
     "genclikCount": 0,
     "tasinmazCount": 5,
-    "total": 7,
+    "total": 8,
     "coordinates": {
       "x": 50.5,
       "y": 49
@@ -2331,6 +2273,13 @@ export const TURKEY_PROVINCES: ProvinceData[] = [
           "/assets/aistudio/Kayseri_YEDAM_1_2_a0a3404a.png",
           "/assets/aistudio/Kayseri_YEDAM_1_e6a39691.png"
         ]
+      }
+    ],
+    "rehaplar": [
+      {
+        "name": "Kayseri İncesu Yataklı Bağımlılık Rehabilitasyon Merkezi (REHAB)",
+        "kapasite": 50,
+        "doluluk": "%88"
       }
     ]
   },
@@ -4371,7 +4320,6 @@ export const COMPANIES_DATA: Record<string, CompanyMetric> = {
     ciro: '148.5 Milyon ₺',
     aktifProjeler: 16,
     yonetimKuruluBaskani: 'Doç. Dr. Mehmet DİNÇ',
-    genelMudur: 'Maya Cüneyt',
     ozet: 'Yeşilay Mağazaları, online alışveriş portalları ve kurumsal iş sağlığı danışmanlık operasyonlarını yürütür. Elde edilen gelirler cemiyetin bağımlılıkla mücadele faaliyetlerine aktarılır.',
     departmanlar: [
       { name: 'E-Ticaret & Yeşilay Market', count: 34 },

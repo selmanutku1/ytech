@@ -12,6 +12,7 @@ export type ReportScope =
   | 'kamp'
   | 'tasinmaz'
   | 'uyef'
+  | 'malzeme_harcama'
   // 8 Genel Merkez & İştirakler Alanları
   | 'insan_kiymetleri'
   | 'paydas_iliskiler'
@@ -67,11 +68,23 @@ export type BagisSubReport =
   | 'sponsorluk_raporu'
   | 'kampanya_kanal_raporu';
 
+export type AkademiSubReport =
+  | 'tumu'
+  | 'egitim_teknolojileri_konsolide';
+
+export type MalzemeSubReport =
+  | 'tumu'
+  | 'gida'
+  | 'kirtasiye'
+  | 'temizlik';
+
 export type ReportSubScope =
   | IdariTeknikSubReport
   | PaydasSubReport
   | GencYesilaySubReport
-  | BagisSubReport;
+  | BagisSubReport
+  | AkademiSubReport
+  | MalzemeSubReport;
 
 export interface SubReportOption {
   id: ReportSubScope;
@@ -80,6 +93,54 @@ export interface SubReportOption {
   description: string;
   defaultSortKey: string;
 }
+
+export const MALZEME_SUB_REPORTS: SubReportOption[] = [
+  {
+    id: 'tumu',
+    label: 'Tüm Malzemeler (Gıda + Kırtasiye + Temizlik)',
+    title: 'Şube, YEDAM, Gençlik, REHAB & Kamp · Konsolide Malzeme & Harcama Raporu',
+    description: 'Tüm merkez türlerinde gıda, kırtasiye ve temizlik malzeme alımları, harcama tutarları ve stok takibi',
+    defaultSortKey: 'toplamHarcamaTL',
+  },
+  {
+    id: 'gida',
+    label: 'Gıda Malzemeleri Raporu',
+    title: 'Merkezler Bazlı · Gıda Malzemeleri Harcama & Stok Raporu',
+    description: 'Kuru gıda, et/tavuk, sebze/meyve, süt ürünleri, catering ve içecek harcamaları',
+    defaultSortKey: 'toplamHarcamaTL',
+  },
+  {
+    id: 'kirtasiye',
+    label: 'Kırtasiye Malzemeleri Raporu',
+    title: 'Merkezler Bazlı · Kırtasiye & Ofis Sarf Malzemeleri Raporu',
+    description: 'Ofis kağıdı, eğitim dokümanları, seminer kırtasiyesi ve büro sarf malzemeleri',
+    defaultSortKey: 'toplamHarcamaTL',
+  },
+  {
+    id: 'temizlik',
+    label: 'Temizlik Malzemeleri Raporu',
+    title: 'Merkezler Bazlı · Hijyen & Temizlik Malzemeleri Raporu',
+    description: 'Dezenfektan, yüzey temizleyici, sıvı sabun, kağıt havlu ve çöp torbası sarfiyatı',
+    defaultSortKey: 'toplamHarcamaTL',
+  },
+];
+
+export const AKADEMI_SUB_REPORTS: SubReportOption[] = [
+  {
+    id: 'tumu',
+    label: 'Genel Akademi Programları',
+    title: 'Yeşilay Akademi · Genel Programlar Raporu',
+    description: 'Kurumsal, bireysel, uzmanlık, aile akademisi ve webinar başvuru, tamamlama ve sertifika göstergeleri',
+    defaultSortKey: 'basvuruSayisi',
+  },
+  {
+    id: 'egitim_teknolojileri_konsolide',
+    label: 'Eğitim Teknolojileri Tek Rapor (11 Alt Kategori)',
+    title: 'Yeşilay Akademi · Eğitim Teknolojileri Konsolide Raporu (11 Alt Kategori)',
+    description: '11 alt kategoriye ait (LMS Kullanıcı, Atama, Tamamlama, Ön/Son Test, Sınav, Anket, Belgelendirme, Kurumsal, İçerik, Sistem Performansı, Geliştirilen Eğitim) tüm göstergelerin birleşik tek raporu',
+    defaultSortKey: 'kod',
+  },
+];
 
 export const GENC_YESILAY_SUB_REPORTS: SubReportOption[] = [
   {
@@ -217,6 +278,8 @@ export function getSubReportOptions(scope: ReportScope): SubReportOption[] {
   if (scope === 'idari_teknik') return IDARI_TEKNIK_SUB_REPORTS;
   if (scope === 'paydas_iliskiler') return PAYDAS_SUB_REPORTS;
   if (scope === 'bagis_sponsorluk') return BAGIS_SUB_REPORTS;
+  if (scope === 'yesilay_akademi') return AKADEMI_SUB_REPORTS;
+  if (scope === 'malzeme_harcama') return MALZEME_SUB_REPORTS;
   return [];
 }
 
@@ -246,6 +309,7 @@ export const SAHA_SCOPES: ReportScope[] = [
   'kamp',
   'tasinmaz',
   'uyef',
+  'malzeme_harcama',
 ];
 
 export const GENEL_MERKEZ_SCOPES: ReportScope[] = [
@@ -271,7 +335,8 @@ export function isProvinceFilterableScope(scope: ReportScope): boolean {
     scope === 'genclik' ||
     scope === 'genc_yesilay' ||
     scope === 'tasinmaz' ||
-    scope === 'bagis_sponsorluk'
+    scope === 'bagis_sponsorluk' ||
+    scope === 'malzeme_harcama'
   );
 }
 
@@ -348,6 +413,14 @@ export const REPORT_SCOPE_META: Record<ReportScope, ReportScopeMeta> = {
     shortLabel: 'UYEF',
     description: '6 kıtada kuruluşunu tamamlamış 70 ülke Yeşilay temsilciliği faaliyet ve erişim analizi',
     defaultSortKey: 'annualActivityVolume',
+  },
+  malzeme_harcama: {
+    id: 'malzeme_harcama',
+    group: 'saha',
+    label: 'Malzeme ve Harcama Takibi (Gıda, Kırtasiye, Temizlik)',
+    shortLabel: 'Malzeme Harcama',
+    description: 'Şube, YEDAM, Gençlik, REHAB ve Kamp merkezleri gıda, kırtasiye ve temizlik malzemeleri harcama ve stok takibi',
+    defaultSortKey: 'toplamHarcamaTL',
   },
 
   // --- 8 GENEL MERKEZ & İŞTİRAKLER ---
@@ -523,6 +596,18 @@ export const SCOPE_COLUMNS: Record<ReportScope, ReportColumnDef[]> = {
     { key: 'annualActivityVolume', label: 'Dönem Faaliyeti', align: 'right', defaultVisible: true },
     { key: 'volunteers', label: 'Gönüllü', align: 'right', defaultVisible: true },
     { key: 'annualReach', label: 'Dönem Erişimi', align: 'right', defaultVisible: true },
+  ],
+  malzeme_harcama: [
+    { key: 'kod', label: 'Malzeme Kodu', align: 'left', defaultVisible: true, isStaticId: true },
+    { key: 'merkezTuru', label: 'Merkez Türü', align: 'left', defaultVisible: true },
+    { key: 'merkezAdi', label: 'Merkez / Tesis Adı', align: 'left', defaultVisible: true },
+    { key: 'ilAdi', label: 'İl', align: 'left', defaultVisible: true },
+    { key: 'kategori', label: 'Kategori', align: 'left', defaultVisible: true },
+    { key: 'malzemeAdi', label: 'Malzeme / Kalem Adı', align: 'left', defaultVisible: true },
+    { key: 'birim', label: 'Birim', align: 'left', defaultVisible: true },
+    { key: 'miktar', label: 'Miktar', align: 'right', defaultVisible: true },
+    { key: 'birimFiyatTL', label: 'Birim Fiyat (₺)', align: 'right', defaultVisible: true },
+    { key: 'toplamHarcamaTL', label: 'Toplam Harcama (₺)', align: 'right', defaultVisible: true },
   ],
 
   // --- 8 GENEL MERKEZ & İŞTİRAKLER ---
@@ -764,6 +849,15 @@ export const SUB_REPORT_COLUMNS: Partial<Record<ReportSubScope, ReportColumnDef[
     { key: 'gerceklesmeOrani', label: 'Gerçekleşme %', align: 'right', defaultVisible: true },
     { key: 'durum', label: 'Durum', align: 'left', defaultVisible: true },
   ],
+  // Yeşilay Akademi Eğitim Teknolojileri (11 Alt Kategori Konsolide Tek Rapor)
+  egitim_teknolojileri_konsolide: [
+    { key: 'kod', label: 'Kod', align: 'left', defaultVisible: true, isStaticId: true },
+    { key: 'altBaslik', label: 'Alt Kategori / Bölüm', align: 'left', defaultVisible: true },
+    { key: 'gosterge', label: 'Gösterge Adı', align: 'left', defaultVisible: true },
+    { key: 'birim', label: 'Birim', align: 'left', defaultVisible: true },
+    { key: 'deger', label: 'Sayı / Değer', align: 'right', defaultVisible: true },
+    { key: 'aciklama', label: 'Açıklama / Kapsam', align: 'left', defaultVisible: true },
+  ],
 };
 
 export function getEffectiveColumns(
@@ -858,6 +952,19 @@ export const DEFAULT_SAVED_REPORTS: SavedReportConfig[] = [
       'sertifikaSayisi',
     ],
     createdAt: '2026-07-08',
+    isBuiltIn: true,
+  },
+  {
+    id: 'saved_default_4',
+    title: 'Yeşilay Akademi · Eğitim Teknolojileri Konsolide Raporu (11 Alt Kategori)',
+    description: 'LMS Kullanıcı, Atama, Tamamlama, Sınav, Anket, Belge, Kurumsal, İçerik, Sistem Performansı ve Geliştirilen Eğitim tek raporda',
+    scope: 'yesilay_akademi',
+    subReport: 'egitim_teknolojileri_konsolide',
+    period: '2026_all',
+    regionFilter: 'all',
+    continentFilter: 'all',
+    selectedColumns: ['kod', 'altBaslik', 'gosterge', 'birim', 'deger', 'aciklama'],
+    createdAt: '2026-07-10',
     isBuiltIn: true,
   },
 ];

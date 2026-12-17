@@ -1,12 +1,139 @@
+@layer theme, base, bootstrap, components, utilities;
+
+@import "bootstrap/dist/css/bootstrap.min.css" layer(bootstrap);
 @import "tailwindcss";
+
+/* Yeşilay Kurumsal Bootstrap 5 Tema Değişkenleri */
+@layer bootstrap {
+  :root,
+  [data-bs-theme="light"] {
+    --bs-primary: #00473e;
+    --bs-primary-rgb: 0, 71, 62;
+    --bs-secondary: #80305c;
+    --bs-secondary-rgb: 128, 48, 92;
+    --bs-success: #00a86b;
+    --bs-success-rgb: 0, 168, 107;
+    --bs-info: #0891b2;
+    --bs-info-rgb: 8, 145, 178;
+    --bs-warning: #d97706;
+    --bs-warning-rgb: 217, 119, 6;
+    --bs-danger: #e11d48;
+    --bs-danger-rgb: 225, 29, 72;
+    --bs-light: #f8faf9;
+    --bs-light-rgb: 248, 250, 249;
+    --bs-dark: #0f3d32;
+    --bs-dark-rgb: 15, 61, 50;
+
+    --bs-font-sans-serif: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    --bs-body-font-family: var(--bs-font-sans-serif);
+    --bs-body-color: #1e293b;
+    --bs-body-color-rgb: 30, 41, 59;
+    --bs-body-bg: #f8faf9;
+    --bs-body-bg-rgb: 248, 250, 249;
+
+    --bs-border-color: #e2e8f0;
+    --bs-border-color-translucent: rgba(15, 23, 42, 0.08);
+    --bs-border-radius: 0.75rem;
+    --bs-border-radius-sm: 0.5rem;
+    --bs-border-radius-lg: 1rem;
+    --bs-border-radius-xl: 1.25rem;
+    --bs-border-radius-xxl: 1.75rem;
+
+    --bs-link-color: #00473e;
+    --bs-link-color-rgb: 0, 71, 62;
+    --bs-link-hover-color: #00a86b;
+    --bs-link-hover-color-rgb: 0, 168, 107;
+    --bs-focus-ring-color: rgba(0, 168, 107, 0.25);
+    --bs-box-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+    --bs-box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.07);
+    --bs-box-shadow-lg: 0 12px 40px -8px rgba(15, 23, 42, 0.14);
+  }
+
+  /* Neutralize bare Reboot element defaults while preserving 100% of Bootstrap classes (.card, .btn, .table, .form-control, .badge, .navbar, .row, .col-*) */
+  h1, h2, h3, h4, h5, h6 {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    color: inherit;
+  }
+
+  p, ul, ol, dl, figure, pre, blockquote {
+    margin: 0;
+  }
+
+  ul, ol {
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
 
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    color: #1e293b;
-    background-color: #f8faf9;
+    font-family: var(--bs-body-font-family);
+    color: var(--bs-body-color);
+    background-color: var(--bs-body-bg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Yeşilay Bootstrap 5 Bileşen Uzantıları */
+@layer components {
+  .btn-yesilay {
+    --bs-btn-color: #ffffff;
+    --bs-btn-bg: #00473e;
+    --bs-btn-border-color: #00473e;
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-bg: #00362f;
+    --bs-btn-hover-border-color: #00362f;
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-bg: #002b25;
+    --bs-btn-active-border-color: #002b25;
+    --bs-btn-focus-shadow-rgb: 0, 168, 107;
+  }
+
+  .btn-outline-yesilay {
+    --bs-btn-color: #00473e;
+    --bs-btn-border-color: #cbd5e1;
+    --bs-btn-hover-color: #00473e;
+    --bs-btn-hover-bg: #ecfdf5;
+    --bs-btn-hover-border-color: #34d399;
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-bg: #00473e;
+    --bs-btn-active-border-color: #00473e;
+  }
+
+  .card-yesilay {
+    --bs-card-bg: #ffffff;
+    --bs-card-border-color: #f1f5f9;
+    --bs-card-border-radius: 1rem;
+    --bs-card-box-shadow: var(--bs-box-shadow-sm);
+    box-shadow: var(--bs-card-box-shadow);
+  }
+
+  .table-yesilay {
+    --bs-table-bg: transparent;
+    --bs-table-color: #334155;
+    --bs-table-border-color: #f1f5f9;
+    --bs-table-hover-bg: rgba(0, 71, 62, 0.035);
+    --bs-table-hover-color: #0f172a;
+    margin-bottom: 0;
+  }
+
+  .table-yesilay > :not(caption) > * > * {
+    border-bottom-color: var(--bs-table-border-color);
+  }
+
+  .form-control-yesilay:focus,
+  .form-select-yesilay:focus {
+    border-color: var(--bs-success);
+    box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
   }
 }
 

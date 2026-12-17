@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Building2, Globe, MapPin } from 'lucide-react';
+import { ArrowLeftRight, Building2, CalendarRange, Globe, MapPin } from 'lucide-react';
 import { ProvinceData } from '../../types';
 import { getYedamStatsForProvince, YedamPeriodKey, YEDAM_PERIOD_OPTIONS } from '../../data/yedamDanisanData';
 import { getGencYesilayForProvince } from '../../data/gencYesilayData';
@@ -10,7 +10,7 @@ import {
 } from '../../data/uyefCountriesData';
 import { TURKEY_REGIONS } from './reportTypes';
 
-type CompareAxis = 'province' | 'region' | 'uyef_country' | 'uyef_continent';
+type CompareAxis = 'province' | 'region' | 'uyef_country' | 'uyef_continent' | 'period_compare';
 
 interface CompareMetricRow {
   label: string;
@@ -42,6 +42,8 @@ export const RaporKarsilastirmaPanel: React.FC<RaporKarsilastirmaPanelProps> = (
   const [rightCountryId, setRightCountryId] = useState<string>('azerbaycan');
   const [leftContinent, setLeftContinent] = useState<string>('Avrupa');
   const [rightContinent, setRightContinent] = useState<string>('Asya');
+  const [leftPeriodId, setLeftPeriodId] = useState<YedamPeriodKey>('2026_all');
+  const [rightPeriodId, setRightPeriodId] = useState<YedamPeriodKey>('son_6_ay');
 
   const periodFactor = useMemo(
     () => YEDAM_PERIOD_OPTIONS.find((p) => p.id === period)?.factor ?? 1,
@@ -68,9 +70,12 @@ export const RaporKarsilastirmaPanel: React.FC<RaporKarsilastirmaPanelProps> = (
     } else if (axis === 'uyef_country') {
       setLeftCountryId(rightCountryId);
       setRightCountryId(leftCountryId);
-    } else {
+    } else if (axis === 'uyef_continent') {
       setLeftContinent(rightContinent);
       setRightContinent(leftContinent);
+    } else {
+      setLeftPeriodId(rightPeriodId);
+      setRightPeriodId(leftPeriodId);
     }
   };
 
@@ -192,6 +197,55 @@ export const RaporKarsilastirmaPanel: React.FC<RaporKarsilastirmaPanelProps> = (
       };
     }
 
+    if (axis === 'period_compare') {
+      const pOptA = YEDAM_PERIOD_OPTIONS.find((p) => p.id === leftPeriodId) || YEDAM_PERIOD_OPTIONS[0];
+      const pOptB = YEDAM_PERIOD_OPTIONS.find((p) => p.id === rightPeriodId) || YEDAM_PERIOD_OPTIONS[1] || YEDAM_PERIOD_OPTIONS[0];
+
+      const aggPeriod = (pKey: YedamPeriodKey, factor: number) => {
+        let danisan = 0;
+        let ilkKez = 0;
+        let gorusme = 0;
+        let gunlukSum = 0;
+        let etkinlik = 0;
+        for (const prov of provinces) {
+          const y = getYedamStatsForProvince(prov, pKey);
+          danisan += y.toplamDanisan;
+          ilkKez += y.ilkKezBasvuran;
+          gorusme += y.operasyon.toplamGorusmeSayisi;
+          gunlukSum += y.operasyon.psikologGunlukOrtDanisan;
+          etkinlik += Math.round((prov.subeCount * 14 + 8) * factor);
+        }
+        let uyefActivity = 0;
+        let uyefReach = 0;
+        for (const c of UYEF_COUNTRIES) {
+          const s = getUyefCountryStats(c, randomSeed);
+          uyefActivity += Math.max(1, Math.round(s.annualActivityVolume * factor));
+          uyefReach += Math.round(s.annualReach * factor);
+        }
+        const avgGunluk = provinces.length > 0 ? Number((gunlukSum / provinces.length).toFixed(2)) : 0;
+        return { danisan, ilkKez, gorusme, avgGunluk, etkinlik, uyefActivity, uyefReach };
+      };
+
+      const a = aggPeriod(leftPeriodId, pOptA.factor);
+      const b = aggPeriod(rightPeriodId, pOptB.factor);
+
+      return {
+        leftName: pOptA.label,
+        leftSub: '81 İl + KKTC + 70 UYEF Ülkesi',
+        rightName: pOptB.label,
+        rightSub: '81 İl + KKTC + 70 UYEF Ülkesi',
+        rows: [
+          { label: 'YEDAM Toplam Danışan', leftVal: a.danisan, rightVal: b.danisan },
+          { label: 'İlk Kez Başvuran Danışan', leftVal: a.ilkKez, rightVal: b.ilkKez },
+          { label: 'Toplam Klinik Görüşme', leftVal: a.gorusme, rightVal: b.gorusme },
+          { label: 'Psikolog Günlük Ort. Danışan', leftVal: a.avgGunluk, rightVal: b.avgGunluk, isDecimal: true },
+          { label: 'Şube Saha Etkinlik Sayısı', leftVal: a.etkinlik, rightVal: b.etkinlik },
+          { label: 'UYEF Uluslararası Faaliyet', leftVal: a.uyefActivity, rightVal: b.uyefActivity },
+          { label: 'UYEF Küresel Kişi Erişimi', leftVal: a.uyefReach, rightVal: b.uyefReach },
+        ],
+      };
+    }
+
     // uyef_continent
     const aggCont = (cont: string) => {
       const list = UYEF_COUNTRIES.filter((c) => c.continent === cont);
@@ -238,6 +292,8 @@ export const RaporKarsilastirmaPanel: React.FC<RaporKarsilastirmaPanelProps> = (
     rightCountryId,
     leftContinent,
     rightContinent,
+    leftPeriodId,
+    rightPeriodId,
     period,
     periodFactor,
     randomSeed,
@@ -257,7 +313,7 @@ export const RaporKarsilastirmaPanel: React.FC<RaporKarsilastirmaPanelProps> = (
             Yan Yana Karşılaştırma Modu
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            İki il, iki bölge veya iki UYEF ülkesi/kıtasını aynı dönem parametreleriyle kıyaslayın
+            İki il, bölge, UYEF ülkesi/kıtası veya farklı iki dönemi yan yana kıyaslayın
           </p>
         </div>
 
@@ -265,6 +321,7 @@ export const RaporKarsilastirmaPanel: React.FC<RaporKarsilastirmaPanelProps> = (
           {[
             { id: 'province', label: 'İl vs İl', icon: MapPin },
             { id: 'region', label: 'Bölge vs Bölge', icon: Building2 },
+            { id: 'period_compare', label: 'Dönem vs Dönem', icon: CalendarRange },
             { id: 'uyef_country', label: 'UYEF Ülke', icon: Globe },
             { id: 'uyef_continent', label: 'UYEF Kıta', icon: Globe },
           ].map((item) => {
@@ -340,11 +397,24 @@ export const RaporKarsilastirmaPanel: React.FC<RaporKarsilastirmaPanelProps> = (
             <select
               value={leftContinent}
               onChange={(e) => setLeftContinent(e.target.value)}
-              className="w-full px-3 py-2 text-xs sm:text-sm font-bold rounded-lg border border-emerald-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="form-select form-select-yesilay w-full px-3 py-2 text-xs sm:text-sm font-bold rounded-lg border border-emerald-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
             >
               {UYEF_CONTINENT_ORDER.map((c) => (
                 <option key={c} value={c}>
                   {c}
+                </option>
+              ))}
+            </select>
+          )}
+          {axis === 'period_compare' && (
+            <select
+              value={leftPeriodId}
+              onChange={(e) => setLeftPeriodId(e.target.value as YedamPeriodKey)}
+              className="form-select form-select-yesilay w-full px-3 py-2 text-xs sm:text-sm font-bold rounded-lg border border-emerald-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            >
+              {YEDAM_PERIOD_OPTIONS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
                 </option>
               ))}
             </select>
@@ -415,11 +485,24 @@ export const RaporKarsilastirmaPanel: React.FC<RaporKarsilastirmaPanelProps> = (
             <select
               value={rightContinent}
               onChange={(e) => setRightContinent(e.target.value)}
-              className="w-full px-3 py-2 text-xs sm:text-sm font-bold rounded-lg border border-sky-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
+              className="form-select form-select-yesilay w-full px-3 py-2 text-xs sm:text-sm font-bold rounded-lg border border-sky-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
             >
               {UYEF_CONTINENT_ORDER.map((c) => (
                 <option key={c} value={c}>
                   {c}
+                </option>
+              ))}
+            </select>
+          )}
+          {axis === 'period_compare' && (
+            <select
+              value={rightPeriodId}
+              onChange={(e) => setRightPeriodId(e.target.value as YedamPeriodKey)}
+              className="form-select form-select-yesilay w-full px-3 py-2 text-xs sm:text-sm font-bold rounded-lg border border-sky-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
+            >
+              {YEDAM_PERIOD_OPTIONS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
                 </option>
               ))}
             </select>

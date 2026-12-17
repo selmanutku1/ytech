@@ -1,13 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
+  ArrowDownRight,
   ArrowUp,
   ArrowUpDown,
+  ArrowUpRight,
   BarChart3,
   Bookmark,
   Briefcase,
   Building2,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Columns3,
   Cpu,
   Download,
@@ -15,6 +19,7 @@ import {
   Eye,
   FileBarChart2,
   FileDown,
+  FileSpreadsheet,
   Filter,
   Gamepad2,
   GitCompareArrows,
@@ -26,8 +31,12 @@ import {
   HeartPulse,
   Home,
   Layers,
+  LayoutTemplate,
   Loader2,
   MapPin,
+  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   PieChart,
   Plus,
   RotateCcw,
@@ -39,6 +48,7 @@ import {
   Users,
   UsersRound,
   Wrench,
+  X,
 } from 'lucide-react';
 import { ProvinceData } from '../../types';
 import { YEDAM_PERIOD_OPTIONS, YedamPeriodKey } from '../../data/yedamDanisanData';
@@ -73,6 +83,8 @@ import { OzelRaporModal } from './OzelRaporModal';
 import { RaporKarsilastirmaPanel } from './RaporKarsilastirmaPanel';
 import { PdfReportPayload, exportExecutiveReportToPdf } from './pdfReportExporter';
 import { PdfPreviewModal } from './PdfPreviewModal';
+import { exportReportToExcel } from './excelReportExporter';
+import { ReportChartsSection } from './ReportChartsSection';
 
 interface RaporlarDashboardProps {
   provinces: ProvinceData[];
@@ -92,6 +104,7 @@ const SCOPE_ICON_MAP: Record<ReportScope, React.ComponentType<{ className?: stri
   kamp: Tent,
   tasinmaz: Building2,
   uyef: Globe,
+  malzeme_harcama: Package,
   insan_kiymetleri: Users,
   paydas_iliskiler: Handshake,
   yesilay_akademi: GraduationCap,
@@ -167,7 +180,7 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
     REPORT_SCOPE_META.konsolide.label
   );
 
-  // Table search, sorting & visible columns
+  // Table search, sorting, pagination & visible columns
   const [tableSearch, setTableSearch] = useState<string>('');
   const [sortKey, setSortKey] = useState<string>(REPORT_SCOPE_META.konsolide.defaultSortKey);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
@@ -176,6 +189,13 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
   );
   const [isColumnMenuOpen, setIsColumnMenuOpen] = useState(false);
   const colMenuRef = useRef<HTMLDivElement>(null);
+  const [pageSize, setPageSize] = useState<number>(20);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  // Left Report Catalog sidebar state
+  const [isCatalogOpen, setIsCatalogOpen] = useState<boolean>(true);
+  const [isMobileCatalogOpen, setIsMobileCatalogOpen] = useState<boolean>(false);
+  const [catalogSearch, setCatalogSearch] = useState<string>('');
 
   // Saved reports, Custom report modal & A4 PDF Preview modal
   const [savedReports, setSavedReports] = useState<SavedReportConfig[]>(loadSavedReports);
@@ -186,6 +206,11 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
   const [previewSavedReport, setPreviewSavedReport] = useState<SavedReportConfig | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
+
+  // Reset pagination whenever active dataset filters or sorting change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [scope, subReport, period, regionFilter, provinceFilter, districtFilter, continentFilter, tableSearch, sortKey, sortDir, pageSize]);
 
   const showNotice = (msg: string) => {
     setActionNotice(msg);
@@ -230,9 +255,9 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
   );
 
   const availableDistricts = useMemo(() => {
-    if (scope !== 'gonullu_sube' || provinceFilter === 'all') return [];
+    if (provinceFilter === 'all') return [];
     return PROVINCE_DISTRICTS_MAP[provinceFilter] || ['Merkez'];
-  }, [scope, provinceFilter]);
+  }, [provinceFilter]);
 
   const effectiveAllColumns = useMemo(
     () => getEffectiveColumns(scope, subReport, provinceFilter, districtFilter),
@@ -244,14 +269,14 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
       const opt = subReportOptions.find((o) => o.id === subReport);
       if (opt) return opt.description;
     }
-    if (scope === 'gonullu_sube' && selectedProvinceObj) {
+    if (provinceFilterable && selectedProvinceObj) {
       if (districtFilter !== 'all') {
-        return `${selectedProvinceObj.name} / ${districtFilter} ilçesi gönüllü ekipleri, faaliyet hacmi ve hedef performansı`;
+        return `${selectedProvinceObj.name} / ${districtFilter} ilçesi bazlı kurumsal performans ve harcama raporu`;
       }
-      return `${selectedProvinceObj.name} ili tüm ilçeleri (${availableDistricts.length} ilçe) bazında gönüllü ve şube operasyon raporu`;
+      return `${selectedProvinceObj.name} ili tüm ilçeleri (${availableDistricts.length} ilçe) bazlı kurumsal performans ve operasyon raporu`;
     }
     return REPORT_SCOPE_META[scope].description;
-  }, [scope, subReport, subReportOptions, selectedProvinceObj, districtFilter, availableDistricts.length]);
+  }, [scope, subReport, subReportOptions, selectedProvinceObj, districtFilter, availableDistricts.length, provinceFilterable]);
 
   // Switch scope safely while resetting sub-reports, columns & sort defaults
   const applyScope = (
@@ -597,12 +622,10 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
         ? continentFilter === 'all'
           ? `Tüm Kıtalar (${UYEF_COUNTRIES.length} Ülke)`
           : `Kıta: ${continentFilter}`
-        : scope === 'gonullu_sube'
-        ? selectedProvinceObj
-          ? districtFilter !== 'all'
-            ? `${selectedProvinceObj.name} / ${districtFilter}`
-            : `${selectedProvinceObj.name} (${availableDistricts.length} İlçe)`
-          : 'Tüm Türkiye (81 İl + KKTC)'
+        : selectedProvinceObj
+        ? districtFilter !== 'all'
+          ? `${selectedProvinceObj.name} / ${districtFilter}`
+          : `${selectedProvinceObj.name}`
         : provinceFilterable
         ? regionFilter === 'all'
           ? 'Tüm Türkiye (81 İl + KKTC)'
@@ -738,11 +761,16 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
       }
       return obj;
     });
+    const provObjForRep = rep.provinceFilter !== 'all' ? provinces.find((p) => p.id === rep.provinceFilter || p.name === rep.provinceFilter) : undefined;
     const fLabel =
       rep.scope === 'uyef'
         ? rep.continentFilter === 'all'
           ? 'Tüm Kıtalar'
           : `Kıta: ${rep.continentFilter}`
+        : provObjForRep
+        ? rep.districtFilter !== 'all'
+          ? `${provObjForRep.name} / ${rep.districtFilter}`
+          : `${provObjForRep.name}`
         : isProvinceFilterableScope(rep.scope)
         ? rep.regionFilter === 'all'
           ? 'Tüm Türkiye'
@@ -835,6 +863,370 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
     showNotice(`"${rep.title}" yüklendi.`);
   };
 
+  const liveAnalytics = useMemo(
+    () => buildPdfVisualAnalytics(scope, groupBars, kpis),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scope, groupBars, kpis, randomSeed]
+  );
+
+  const currentFilterLabel = useMemo(() => {
+    const subOpt = subReportOptions.find((o) => o.id === subReport);
+    if (scope === 'uyef') {
+      return continentFilter === 'all'
+        ? `Tüm Kıtalar (${UYEF_COUNTRIES.length} Ülke)`
+        : `Kıta: ${continentFilter}`;
+    }
+    if (provinceFilterable && selectedProvinceObj) {
+      return districtFilter !== 'all'
+        ? `${selectedProvinceObj.name} / ${districtFilter}`
+        : `${selectedProvinceObj.name} (${availableDistricts.length} İlçe)`;
+    }
+    if (provinceFilterable) {
+      return regionFilter === 'all' ? 'Tüm Türkiye (81 İl + KKTC)' : `Bölge: ${regionFilter}`;
+    }
+    return subOpt && subReport !== 'tumu'
+      ? `${REPORT_SCOPE_META[scope].shortLabel} · ${subOpt.label}`
+      : REPORT_SCOPE_META[scope].shortLabel;
+  }, [
+    scope,
+    subReport,
+    subReportOptions,
+    continentFilter,
+    selectedProvinceObj,
+    districtFilter,
+    availableDistricts.length,
+    provinceFilterable,
+    regionFilter,
+  ]);
+
+  const currentTotalsRow = useMemo(
+    () => buildTotalsRow(activeColumns, filteredAndSortedRows),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeColumns, filteredAndSortedRows]
+  );
+
+  const handleExportCurrentExcel = () => {
+    const formattedRows = filteredAndSortedRows.map((row) => {
+      const obj: Record<string, string | number> = {};
+      for (const col of activeColumns) {
+        obj[col.key] = formatCellValue(col, row);
+      }
+      return obj;
+    });
+    const fileName = exportReportToExcel({
+      title: activeReportTitle,
+      scopeLabel: REPORT_SCOPE_META[scope].label,
+      periodLabel: periodOption.label,
+      filterLabel: currentFilterLabel,
+      kpis: liveAnalytics.enrichedKpis,
+      columns: activeColumns.map((c) => ({ key: c.key, label: c.label })),
+      rows: formattedRows,
+      totalsRow: currentTotalsRow,
+    });
+    showNotice(`"${fileName}" çok sayfalı Excel (.xlsx) olarak indirildi.`);
+  };
+
+  const handleExportSavedExcel = (rep: SavedReportConfig) => {
+    const repData = buildReportDataset({
+      scope: rep.scope,
+      subReport: rep.subReport,
+      provinces,
+      period: rep.period,
+      regionFilter: rep.regionFilter,
+      provinceFilter: rep.provinceFilter,
+      districtFilter: rep.districtFilter,
+      continentFilter: rep.continentFilter,
+      randomSeed,
+    });
+    const pOpt = YEDAM_PERIOD_OPTIONS.find((p) => p.id === rep.period) || YEDAM_PERIOD_OPTIONS[0];
+    const allCols = getEffectiveColumns(
+      rep.scope,
+      rep.subReport,
+      rep.provinceFilter,
+      rep.districtFilter
+    );
+    const cols = allCols.filter((c) => rep.selectedColumns.includes(c.key));
+    const finalCols = cols.length > 0 ? cols : allCols.slice(0, 5);
+    const formatted = repData.rows.map((row) => {
+      const obj: Record<string, string | number> = {};
+      for (const col of finalCols) {
+        obj[col.key] = formatCellValue(col, row);
+      }
+      return obj;
+    });
+    const { enrichedKpis } = buildPdfVisualAnalytics(rep.scope, repData.groupBars, repData.kpis);
+    const fileName = exportReportToExcel({
+      title: rep.title,
+      scopeLabel: REPORT_SCOPE_META[rep.scope].label,
+      periodLabel: pOpt.label,
+      filterLabel:
+        rep.scope === 'uyef'
+          ? rep.continentFilter === 'all'
+            ? 'Tüm Kıtalar'
+            : `Kıta: ${rep.continentFilter}`
+          : isProvinceFilterableScope(rep.scope)
+          ? rep.regionFilter === 'all'
+            ? 'Tüm Türkiye'
+            : `Bölge: ${rep.regionFilter}`
+          : REPORT_SCOPE_META[rep.scope].shortLabel,
+      kpis: enrichedKpis,
+      columns: finalCols.map((c) => ({ key: c.key, label: c.label })),
+      rows: formatted,
+      totalsRow: buildTotalsRow(finalCols, repData.rows),
+    });
+    showNotice(`"${fileName}" Excel (.xlsx) olarak indirildi.`);
+  };
+
+  // Auto-derived executive takeaways grounded in current filtered dataset
+  const executiveInsights = useMemo(() => {
+    const bars = liveAnalytics.enrichedBars;
+    const totalBarVal = bars.reduce((s, b) => s + b.value, 0) || 1;
+    const leaderBar = [...bars].sort((a, b) => b.value - a.value)[0];
+    const fastestBar = [...bars].sort((a, b) => b.deltaPct - a.deltaPct)[0];
+    const attentionBar = [...bars].sort((a, b) => a.deltaPct - b.deltaPct)[0];
+    const topRow = topRanking.rows[0];
+
+    const items: { label: string; headline: string; detail: string; tone: 'emerald' | 'neutral' | 'amber' }[] = [];
+
+    if (leaderBar) {
+      const share = ((leaderBar.value / totalBarVal) * 100).toLocaleString('tr-TR', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
+      items.push({
+        label: 'En Yüksek Pay',
+        headline: `${leaderBar.label} (%${share})`,
+        detail: `${leaderBar.value.toLocaleString('tr-TR')} hacim ile ${bars.length} grup içinde lider`,
+        tone: 'emerald',
+      });
+    }
+
+    if (fastestBar) {
+      items.push({
+        label: 'En Hızlı Büyüme',
+        headline: `${fastestBar.label} (${fastestBar.deltaPct >= 0 ? '+' : ''}${fastestBar.deltaPct.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%)`,
+        detail: `${periodOption.label} döneminde önceki döneme kıyasla en güçlü artış`,
+        tone: 'neutral',
+      });
+    }
+
+    if (attentionBar && attentionBar.deltaPct < 0) {
+      items.push({
+        label: 'Takip Gerektiren Alan',
+        headline: `${attentionBar.label} (${attentionBar.deltaPct.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%)`,
+        detail: `Dönem içi düşüş eğilimi; kaynak ve saha planı gözden geçirilebilir`,
+        tone: 'amber',
+      });
+    } else if (topRow) {
+      items.push({
+        label: 'Öne Çıkan Kayıt',
+        headline: String(topRow[topLabelKey] || '—'),
+        detail: `${Number(topRow[topMetricKey] || 0).toLocaleString('tr-TR')} değer ile sıralamada 1. sırada`,
+        tone: 'neutral',
+      });
+    }
+
+    return items;
+  }, [liveAnalytics.enrichedBars, periodOption.label, topRanking.rows, topLabelKey, topMetricKey]);
+
+  // Executive quick templates
+  const executiveTemplates: {
+    id: string;
+    title: string;
+    sub: string;
+    apply: () => void;
+  }[] = [
+    {
+      id: 'tpl_yk',
+      title: 'Yönetim Kurulu Özeti',
+      sub: 'Konsolide · 2026 Geneli',
+      apply: () => {
+        applyScope('konsolide', {
+          title: 'Yönetim Kurulu Konsolide Özet Raporu',
+          nextPeriod: '2026_all',
+          nextRegion: 'all',
+        });
+        setActiveTab('ozet');
+        setIsMobileCatalogOpen(false);
+        showNotice('Yönetim Kurulu Özeti şablonu yüklendi.');
+      },
+    },
+    {
+      id: 'tpl_yedam',
+      title: 'YEDAM Klinik Performans',
+      sub: 'YEDAM · Son 6 Ay',
+      apply: () => {
+        applyScope('yedam', {
+          title: 'YEDAM 6 Aylık Klinik & Verimlilik Raporu',
+          nextPeriod: 'son_6_ay',
+          nextRegion: 'all',
+        });
+        setActiveTab('ozet');
+        setIsMobileCatalogOpen(false);
+        showNotice('YEDAM Klinik Performans şablonu yüklendi.');
+      },
+    },
+    {
+      id: 'tpl_sube',
+      title: 'Şube & Gönüllü Büyüme',
+      sub: 'Gönüllü Operasyonları · 81 İl',
+      apply: () => {
+        applyScope('gonullu_sube', {
+          title: 'Şube ve Gönüllü Büyüme Performans Raporu',
+          nextPeriod: '2026_all',
+          nextProvince: 'all',
+        });
+        setActiveTab('ozet');
+        setIsMobileCatalogOpen(false);
+        showNotice('Şube & Gönüllü Büyüme şablonu yüklendi.');
+      },
+    },
+    {
+      id: 'tpl_sms',
+      title: 'Bağış ve SMS Özeti',
+      sub: 'Bağış · SMS Raporu',
+      apply: () => {
+        applyScope('bagis_sponsorluk', {
+          title: 'Bağış ve SMS Gelir Raporu',
+          nextSubReport: 'sms_bagis_raporu',
+          nextPeriod: '2026_all',
+          nextRegion: 'all',
+        });
+        setActiveTab('ozet');
+        setIsMobileCatalogOpen(false);
+        showNotice('Bağış ve SMS Özeti şablonu yüklendi.');
+      },
+    },
+    {
+      id: 'tpl_malzeme',
+      title: 'Malzeme & Harcama Takibi',
+      sub: 'Gıda, Kırtasiye, Temizlik · Tüm Merkezler',
+      apply: () => {
+        applyScope('malzeme_harcama', {
+          title: 'Şube, YEDAM, Gençlik, REHAB & Kamp · Gıda, Kırtasiye, Temizlik Harcama Raporu',
+          nextPeriod: '2026_all',
+          nextRegion: 'all',
+        });
+        setActiveTab('ozet');
+        setIsMobileCatalogOpen(false);
+        showNotice('Malzeme & Harcama Takibi şablonu yüklendi.');
+      },
+    },
+  ];
+
+  // Cross-filtering handler from interactive Donut / Group bars
+  const canCrossFilterGroup =
+    (scope === 'uyef' && continentFilter === 'all') ||
+    (scope === 'uyef' && continentFilter !== 'all') ||
+    (provinceFilterable && scope !== 'bagis_sponsorluk' && TURKEY_REGIONS.some((r) => groupBars.some((b) => b.label === r)));
+
+  const activeGroupFilterLabel =
+    scope === 'uyef'
+      ? continentFilter !== 'all'
+        ? continentFilter
+        : null
+      : provinceFilterable && regionFilter !== 'all'
+      ? regionFilter
+      : null;
+
+  const handleSelectGroupBar = (label: string) => {
+    if (scope === 'uyef' && UYEF_CONTINENT_ORDER.includes(label as UyefContinent)) {
+      const next = continentFilter === label ? 'all' : (label as UyefContinent);
+      setContinentFilter(next);
+      showNotice(next === 'all' ? 'Kıta filtresi kaldırıldı.' : `"${label}" kıtasına göre filtrelendi.`);
+    } else if (provinceFilterable && TURKEY_REGIONS.includes(label)) {
+      const next = regionFilter === label ? 'all' : label;
+      setRegionFilter(next);
+      showNotice(next === 'all' ? 'Bölge filtresi kaldırıldı.' : `"${label}" bölgesine göre filtrelendi.`);
+    }
+  };
+
+  // Active removable filter summary items
+  const activeFilterChips = useMemo(() => {
+    const chips: { id: string; label: string; onClear: () => void }[] = [];
+    if (period !== '2026_all') {
+      chips.push({
+        id: 'period',
+        label: `Dönem: ${periodOption.label}`,
+        onClear: () => setPeriod('2026_all'),
+      });
+    }
+    if (scope === 'uyef' && continentFilter !== 'all') {
+      chips.push({
+        id: 'continent',
+        label: `Kıta: ${continentFilter}`,
+        onClear: () => setContinentFilter('all'),
+      });
+    }
+    if (provinceFilterable && regionFilter !== 'all') {
+      chips.push({
+        id: 'region',
+        label: `Bölge: ${regionFilter}`,
+        onClear: () => setRegionFilter('all'),
+      });
+    }
+    if (provinceFilterable && selectedProvinceObj) {
+      chips.push({
+        id: 'province',
+        label: selectedProvinceObj.name,
+        onClear: () => handleProvinceFilterChange('all'),
+      });
+    }
+    if (provinceFilterable && districtFilter !== 'all') {
+      chips.push({
+        id: 'district',
+        label: `İlçe: ${districtFilter}`,
+        onClear: () => handleDistrictFilterChange('all'),
+      });
+    }
+    if (tableSearch.trim()) {
+      chips.push({
+        id: 'search',
+        label: `Arama: "${tableSearch.trim()}"`,
+        onClear: () => setTableSearch(''),
+      });
+    }
+    return chips;
+  }, [
+    period,
+    periodOption.label,
+    scope,
+    continentFilter,
+    provinceFilterable,
+    regionFilter,
+    selectedProvinceObj,
+    districtFilter,
+    tableSearch,
+  ]);
+
+  // Catalog search filtering
+  const filteredSahaScopes = useMemo(() => {
+    const q = catalogSearch.trim().toLocaleLowerCase('tr');
+    if (!q) return SAHA_SCOPES;
+    return SAHA_SCOPES.filter((id) => {
+      const m = REPORT_SCOPE_META[id];
+      return m.shortLabel.toLocaleLowerCase('tr').includes(q) || m.label.toLocaleLowerCase('tr').includes(q);
+    });
+  }, [catalogSearch]);
+
+  const filteredGmScopes = useMemo(() => {
+    const q = catalogSearch.trim().toLocaleLowerCase('tr');
+    if (!q) return GENEL_MERKEZ_SCOPES;
+    return GENEL_MERKEZ_SCOPES.filter((id) => {
+      const m = REPORT_SCOPE_META[id];
+      return m.shortLabel.toLocaleLowerCase('tr').includes(q) || m.label.toLocaleLowerCase('tr').includes(q);
+    });
+  }, [catalogSearch]);
+
+  // Pagination slice for Detail Table
+  const totalPages = pageSize === 0 ? 1 : Math.max(1, Math.ceil(filteredAndSortedRows.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedRows = useMemo(() => {
+    if (pageSize === 0) return filteredAndSortedRows;
+    const start = (safePage - 1) * pageSize;
+    return filteredAndSortedRows.slice(start, start + pageSize);
+  }, [filteredAndSortedRows, pageSize, safePage]);
+
   const isFiltered =
     regionFilter !== 'all' ||
     provinceFilter !== 'all' ||
@@ -842,118 +1234,79 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
     continentFilter !== 'all' ||
     tableSearch.trim().length > 0;
 
-  const maxGroupBar = Math.max(...groupBars.map((b) => b.value), 1);
+  const resetAllFilters = () => {
+    setPeriod('2026_all');
+    setRegionFilter('all');
+    setContinentFilter('all');
+    handleProvinceFilterChange('all');
+    setTableSearch('');
+  };
 
-  return (
-    <main
-      data-native-randomized="true"
-      className="print-reset-overflow flex-1 overflow-y-auto bg-[#f4f7f5] px-3 sm:px-6 py-4 sm:py-5 pb-20 md:pb-8"
-    >
-      <div className="max-w-7xl mx-auto space-y-5">
-        {/* TOP PAGE HEADER & EXPORT ACTIONS */}
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
-              <FileBarChart2 className="w-3.5 h-3.5 shrink-0" />
-              <span>Kurumsal Raporlama & Analitik Merkezi</span>
-            </div>
-            <h2 className="text-lg sm:text-2xl font-black text-slate-950 tracking-tight mt-0.5 truncate">
-              {activeReportTitle}
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {activeDescription}
-            </p>
-          </div>
-
-          <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
+  const renderCatalogContent = () => (
+    <div className="flex flex-col h-full">
+      {/* Catalog Search */}
+      <div className="p-3 border-b border-slate-100">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={catalogSearch}
+            onChange={(e) => setCatalogSearch(e.target.value)}
+            placeholder="Rapor alanı ara..."
+            className="form-control form-control-yesilay w-full pl-8 pr-7 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800"
+          />
+          {catalogSearch && (
             <button
               type="button"
-              onClick={() => setIsCustomModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-[#01352c] hover:bg-[#024a3e] text-white text-xs font-extrabold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              onClick={() => setCatalogSearch('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+              aria-label="Aramayı temizle"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Özel Rapor Oluştur</span>
+              <X className="w-3.5 h-3.5" />
             </button>
-
-            <button
-              type="button"
-              onClick={handleExportCurrentCsv}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-800 hover:text-emerald-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Download className="w-3.5 h-3.5 text-emerald-700" />
-              <span>Excel (CSV) İndir</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIncludeChartsInPdf((prev) => !prev)}
-              aria-pressed={includeChartsInPdf}
-              title="PDF raporunda grafik ve renkli trend analizlerinin dahil edilip edilmeyeceğini seçin"
-              className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                includeChartsInPdf
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
-                  : 'bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200/70'
-              }`}
-            >
-              <PieChart
-                className={`w-3.5 h-3.5 ${includeChartsInPdf ? 'text-emerald-700' : 'text-slate-500'}`}
-              />
-              <span>PDF Grafik: {includeChartsInPdf ? 'Dahil' : 'Hariç'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleOpenCurrentPreview}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-800 hover:text-sky-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Eye className="w-3.5 h-3.5 text-sky-700" />
-              <span>Önizle</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportCurrentPdf}
-              disabled={isExportingPdf}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-slate-800 hover:text-rose-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
-            >
-              {isExportingPdf ? (
-                <Loader2 className="w-3.5 h-3.5 text-rose-600 animate-spin" />
-              ) : (
-                <FileDown className="w-3.5 h-3.5 text-rose-600" />
-              )}
-              <span>{isExportingPdf ? 'A4 PDF Hazırlanıyor...' : 'A4 PDF Rapor İndir'}</span>
-            </button>
-          </div>
+          )}
         </div>
+      </div>
 
-        {/* Inline Action Notice */}
-        {actionNotice && (
-          <div className="no-print px-4 py-2.5 rounded-xl bg-emerald-950 text-emerald-50 text-xs font-semibold flex items-center justify-between gap-2">
-            <span>{actionNotice}</span>
-            <button
-              type="button"
-              onClick={() => setActionNotice(null)}
-              className="text-emerald-300 hover:text-white text-xs font-bold cursor-pointer"
-            >
-              Kapat
-            </button>
+      {/* Scrollable Catalog Sections */}
+      <div className="flex-1 overflow-y-auto p-3 space-y-4">
+        {/* Executive Presets */}
+        {!catalogSearch.trim() && (
+          <div>
+            <div className="px-2 mb-1.5 flex items-center justify-between text-[11px] font-bold text-slate-500">
+              <span className="inline-flex items-center gap-1.5">
+                <LayoutTemplate className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Yönetici Şablonları</span>
+              </span>
+              <span className="tabular-nums text-slate-400">{executiveTemplates.length}</span>
+            </div>
+            <div className="space-y-1">
+              {executiveTemplates.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={tpl.apply}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-emerald-50/70 transition-colors cursor-pointer group"
+                >
+                  <div className="text-xs font-bold text-slate-800 group-hover:text-[#00473e] truncate">
+                    {tpl.title}
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate mt-0.5">{tpl.sub}</div>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
-        {/* ALL 17 REPORTABLE AREAS: 9 SAHA & HARİTA + 8 GENEL MERKEZ & İŞTİRAKLER */}
-        <section className="no-print bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 space-y-3.5">
-          {/* Group 1: 9 Saha & Harita Alanları */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                Saha & Harita Rapor Alanları
-              </h3>
-              <span className="text-[11px] font-semibold text-slate-400">
-                {SAHA_SCOPES.length} alan
-              </span>
+        {/* Group 1: Saha & Harita */}
+        {filteredSahaScopes.length > 0 && (
+          <div className={!catalogSearch.trim() ? 'pt-3 border-t border-slate-100' : ''}>
+            <div className="px-2 mb-1.5 flex items-center justify-between text-[11px] font-bold text-slate-500">
+              <span>Saha & Harita</span>
+              <span className="tabular-nums text-slate-400">{filteredSahaScopes.length}</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-2">
-              {SAHA_SCOPES.map((id) => {
+            <div className="space-y-0.5">
+              {filteredSahaScopes.map((id) => {
                 const meta = REPORT_SCOPE_META[id];
                 const Icon = SCOPE_ICON_MAP[id];
                 const isSelected = scope === id;
@@ -967,18 +1320,19 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
                         nextRegion: 'all',
                         nextContinent: 'all',
                       });
+                      setIsMobileCatalogOpen(false);
                     }}
-                    className={`px-2.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 min-w-0 ${
+                    className={`w-full px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer flex items-center gap-2.5 min-w-0 ${
                       isSelected
-                        ? 'bg-[#01352c] border-[#01352c] text-white'
-                        : 'bg-slate-50/70 border-slate-200 hover:border-emerald-400 hover:bg-white text-slate-800'
+                        ? 'bg-[#01352c] text-white font-bold'
+                        : 'text-slate-700 hover:bg-slate-100/80 hover:text-slate-950 font-semibold'
                     }`}
                   >
                     {id === 'uyef' ? (
                       <img
                         src={UYEF_LOGO_URL}
                         alt={UYEF_SHORT_NAME}
-                        className="w-5 h-5 rounded-full bg-white p-0.5 object-contain shrink-0"
+                        className="w-4 h-4 rounded-full bg-white p-0.5 object-contain shrink-0"
                       />
                     ) : (
                       <Icon
@@ -987,25 +1341,23 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
                         }`}
                       />
                     )}
-                    <span className="text-xs font-extrabold truncate">{meta.shortLabel}</span>
+                    <span className="text-xs truncate">{meta.shortLabel}</span>
                   </button>
                 );
               })}
             </div>
           </div>
+        )}
 
-          {/* Group 2: 8 Genel Merkez & İştirakler */}
+        {/* Group 2: Genel Merkez & İştirakler */}
+        {filteredGmScopes.length > 0 && (
           <div className="pt-3 border-t border-slate-100">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                Genel Merkez & İştirakler Rapor Alanları
-              </h3>
-              <span className="text-[11px] font-semibold text-slate-400">
-                {GENEL_MERKEZ_SCOPES.length} alan
-              </span>
+            <div className="px-2 mb-1.5 flex items-center justify-between text-[11px] font-bold text-slate-500">
+              <span>Genel Merkez & İştirakler</span>
+              <span className="tabular-nums text-slate-400">{filteredGmScopes.length}</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-              {GENEL_MERKEZ_SCOPES.map((id) => {
+            <div className="space-y-0.5">
+              {filteredGmScopes.map((id) => {
                 const meta = REPORT_SCOPE_META[id];
                 const Icon = SCOPE_ICON_MAP[id];
                 const isSelected = scope === id;
@@ -1019,789 +1371,1063 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
                         nextRegion: 'all',
                         nextContinent: 'all',
                       });
+                      setIsMobileCatalogOpen(false);
                     }}
-                    className={`px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 min-w-0 ${
+                    className={`w-full px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer flex items-center gap-2.5 min-w-0 ${
                       isSelected
-                        ? 'bg-[#01352c] border-[#01352c] text-white'
-                        : 'bg-slate-50/70 border-slate-200 hover:border-emerald-400 hover:bg-white text-slate-800'
+                        ? 'bg-[#01352c] text-white font-bold'
+                        : 'text-slate-700 hover:bg-slate-100/80 hover:text-slate-950 font-semibold'
                     }`}
                   >
-                    <span
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                        isSelected ? 'bg-white/15 text-emerald-300' : 'bg-emerald-50 text-emerald-700'
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        isSelected ? 'text-emerald-300' : 'text-emerald-700'
                       }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    <span className="text-xs font-extrabold leading-snug line-clamp-1">
-                      {meta.shortLabel}
-                    </span>
+                    />
+                    <span className="text-xs truncate">{meta.shortLabel}</span>
                   </button>
                 );
               })}
             </div>
           </div>
-        </section>
-
-        {/* CONTEXTUAL SUB-REPORT STRIP FOR İDARİ & TEKNİK AND PAYDAŞ İLİŞKİLER */}
-        {subReportOptions.length > 0 && (
-          <section className="no-print bg-white border border-emerald-200/80 rounded-2xl p-3 sm:px-4 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-900 shrink-0">
-              <Layers className="w-4 h-4 text-emerald-700" />
-              <span>{REPORT_SCOPE_META[scope].shortLabel} · Alt Raporlar:</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {subReportOptions.map((opt) => {
-                const active = subReport === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => handleSelectSubReport(opt.id)}
-                    className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                      active
-                        ? 'bg-[#01352c] border-[#01352c] text-white'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/60 hover:text-emerald-950'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
         )}
 
-        {/* GLOBAL FILTER BAR */}
-        <section className="no-print bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 pr-1">
-              <Filter className="w-3.5 h-3.5 text-emerald-700" />
-              <span>Filtreler</span>
+        {filteredSahaScopes.length === 0 && filteredGmScopes.length === 0 && (
+          <div className="px-2 py-6 text-center text-xs text-slate-400">
+            &ldquo;{catalogSearch}&rdquo; ile eşleşen rapor alanı yok.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const scopeGroupLabel =
+    REPORT_SCOPE_META[scope].group === 'saha' ? 'Saha & Harita' : 'Genel Merkez & İştirakler';
+
+  return (
+    <div
+      data-native-randomized="true"
+      className="print-reset-overflow flex-1 flex min-w-0 h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4.5rem)] pb-14 md:pb-0 bg-[#f4f7f5] overflow-hidden"
+    >
+      {/* LEFT COLLAPSIBLE REPORT CATALOG SIDEBAR (Desktop) */}
+      {isCatalogOpen && (
+        <aside className="no-print hidden lg:flex flex-col w-64 xl:w-68 shrink-0 bg-white border-r border-slate-200 h-full overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <FileBarChart2 className="w-4 h-4 text-[#00473e] shrink-0" />
+              <span className="text-xs font-extrabold text-slate-900 truncate">
+                Rapor Kataloğu
+              </span>
             </div>
-
-            {/* Scope Selector with Optgroups */}
-            <select
-              aria-label="Rapor Alanı"
-              value={scope}
-              onChange={(e) => applyScope(e.target.value as ReportScope)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer max-w-[240px]"
+            <button
+              type="button"
+              onClick={() => setIsCatalogOpen(false)}
+              title="Kataloğu Daralt"
+              className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
             >
-              <optgroup label="Saha & Harita Alanları (9)">
-                {SAHA_SCOPES.map((key) => (
-                  <option key={key} value={key}>
-                    {REPORT_SCOPE_META[key].shortLabel}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Genel Merkez & İştirakler (8)">
-                {GENEL_MERKEZ_SCOPES.map((key) => (
-                  <option key={key} value={key}>
-                    {REPORT_SCOPE_META[key].shortLabel}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          </div>
+          {renderCatalogContent()}
+        </aside>
+      )}
 
-            {/* Period Selector */}
-            <select
-              aria-label="Dönem Seçimi"
-              value={period}
-              onChange={(e) => setPeriod(e.target.value as YedamPeriodKey)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
-            >
-              {YEDAM_PERIOD_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  Dönem: {opt.label}
-                </option>
-              ))}
-            </select>
-
-            {/* Contextual Geographic Selectors: UYEF Continent / Gönüllü İl+İlçe / Saha Region */}
-            {scope === 'uyef' ? (
-              <select
-                aria-label="Kıta Filtresi"
-                value={continentFilter}
-                onChange={(e) => setContinentFilter(e.target.value as UyefContinent | 'all')}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
-              >
-                <option value="all">Tüm Kıtalar ({UYEF_COUNTRIES.length} Ülke)</option>
-                {UYEF_CONTINENT_ORDER.map((cont) => (
-                  <option key={cont} value={cont}>
-                    Kıta: {cont}
-                  </option>
-                ))}
-              </select>
-            ) : scope === 'gonullu_sube' ? (
-              <>
-                <select
-                  aria-label="İl Filtresi"
-                  value={provinceFilter}
-                  onChange={(e) => handleProvinceFilterChange(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/50 hover:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
-                >
-                  <option value="all">İl: Tüm İller (81 İl + KKTC)</option>
-                  {sortedProvinces.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      İl: {p.name} ({p.plate === 0 ? 'KKTC' : String(p.plate).padStart(2, '0')})
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  aria-label="İlçe Filtresi"
-                  value={districtFilter}
-                  disabled={provinceFilter === 'all'}
-                  onChange={(e) => handleDistrictFilterChange(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/50 hover:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <option value="all">
-                    {provinceFilter === 'all'
-                      ? 'İlçe: Önce İl Seçin'
-                      : `Tüm İlçeler (${availableDistricts.length} İlçe)`}
-                  </option>
-                  {availableDistricts.map((dist) => (
-                    <option key={dist} value={dist}>
-                      İlçe: {dist}
-                    </option>
-                  ))}
-                </select>
-              </>
-            ) : provinceFilterable ? (
-              <select
-                aria-label="Bölge Filtresi"
-                value={regionFilter}
-                onChange={(e) => setRegionFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
-              >
-                <option value="all">Tüm Türkiye (81 İl + KKTC)</option>
-                {TURKEY_REGIONS.map((reg) => (
-                  <option key={reg} value={reg}>
-                    Bölge: {reg}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-
-            {isFiltered && (
+      {/* MOBILE REPORT CATALOG DRAWER */}
+      {isMobileCatalogOpen && (
+        <div className="no-print lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-slate-950/40"
+            onClick={() => setIsMobileCatalogOpen(false)}
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col">
+            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <span className="text-xs font-extrabold text-slate-900 flex items-center gap-2">
+                <FileBarChart2 className="w-4 h-4 text-[#00473e]" />
+                <span>Rapor Kataloğu</span>
+              </span>
               <button
                 type="button"
-                onClick={() => {
-                  setRegionFilter('all');
-                  setContinentFilter('all');
-                  if (scope === 'gonullu_sube') {
-                    handleProvinceFilterChange('all');
-                  } else {
-                    setProvinceFilter('all');
-                    setDistrictFilter('all');
-                  }
-                  setTableSearch('');
-                }}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-700 hover:bg-rose-50 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                onClick={() => setIsMobileCatalogOpen(false)}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                aria-label="Kataloğu Kapat"
               >
-                <RotateCcw className="w-3 h-3" />
-                <span>Sıfırla</span>
+                <X className="w-4 h-4" />
               </button>
-            )}
-          </div>
-
-          {/* View Mode Segmented Tabs */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 overflow-x-auto max-w-full">
-            {[
-              { id: 'ozet', label: 'Özet & Grafikler', icon: BarChart3 },
-              { id: 'karsilastirma', label: 'Karşılaştırma', icon: GitCompareArrows },
-              { id: 'tablo', label: `Detay Tablo (${filteredAndSortedRows.length})`, icon: Table2 },
-              { id: 'kayitli', label: `Kayıtlı (${savedReports.length})`, icon: Bookmark },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id as RaporTab)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-white text-[#01352c] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* EXECUTIVE KPI STRIP (4 cards) */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {kpis.map((kpi) => (
-            <div
-              key={kpi.label}
-              className={`rounded-2xl border p-4 flex flex-col justify-between ${
-                kpi.tone === 'emerald'
-                  ? 'bg-[#01352c] border-[#01352c] text-white'
-                  : 'bg-white border-slate-200 text-slate-900'
-              }`}
-            >
-              <div
-                className={`text-[11px] font-bold uppercase tracking-wider ${
-                  kpi.tone === 'emerald' ? 'text-emerald-200' : 'text-slate-500'
-                }`}
-              >
-                {kpi.label}
-              </div>
-              <div className="text-2xl sm:text-3xl font-black tracking-tight tabular-nums mt-2">
-                {kpi.value}
-              </div>
-              <div
-                className={`text-xs font-medium mt-1.5 ${
-                  kpi.tone === 'emerald' ? 'text-emerald-100/80' : 'text-slate-500'
-                }`}
-              >
-                {kpi.sub}
-              </div>
             </div>
-          ))}
-        </section>
+            {renderCatalogContent()}
+          </aside>
+        </div>
+      )}
 
-        {/* TAB 1: ÖZET & GRAFİKLER */}
-        {activeTab === 'ozet' && (
-          <div className="space-y-5">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {/* Left Chart: Group Distribution */}
-              <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                  <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">{groupChartTitle}</h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      {periodOption.label} dönemi dağılımı
-                    </p>
-                  </div>
-                  <span className="text-[11px] font-bold text-slate-400 tabular-nums">
-                    {groupBars.length} grup
-                  </span>
-                </div>
-
-                <div className="mt-4 space-y-3">
-                  {groupBars.map((bar) => {
-                    const widthPct = Math.max(4, Math.round((bar.value / maxGroupBar) * 100));
-                    return (
-                      <div key={bar.label}>
-                        <div className="flex items-baseline justify-between gap-2 text-xs mb-1">
-                          <span className="font-bold text-slate-800 truncate">{bar.label}</span>
-                          <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                            <span className="text-[11px] text-slate-400">{bar.sub}</span>
-                            <span className="font-extrabold text-slate-950">
-                              {bar.value.toLocaleString('tr-TR')}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-emerald-600 transition-all duration-300"
-                            style={{ width: `${widthPct}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Right Chart: Top Ranking */}
-              <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                  <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">{topChartTitle}</h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      İl veya ülke satırlarına tıklayarak detayına geçebilirsiniz
-                    </p>
-                  </div>
+      {/* MAIN EXECUTIVE ANALYTICS VIEWPORT */}
+      <main className="flex-1 min-w-0 overflow-y-auto px-3 sm:px-6 py-4 sm:py-5">
+        <div className="max-w-[1320px] mx-auto space-y-4">
+          {/* TOP HEADER: Breadcrumb + Title + Streamlined Export Actions */}
+          <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                {!isCatalogOpen && (
                   <button
                     type="button"
-                    onClick={() => setActiveTab('tablo')}
-                    className="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer whitespace-nowrap"
+                    onClick={() => setIsCatalogOpen(true)}
+                    title="Rapor Kataloğunu Aç"
+                    className="no-print hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer mr-1"
                   >
-                    Tümünü Gör
+                    <PanelLeftOpen className="w-3.5 h-3.5 text-[#00473e]" />
+                    <span>Katalog</span>
                   </button>
-                </div>
-
-                <div className="mt-3 divide-y divide-slate-100">
-                  {topRanking.rows.map((row, idx) => {
-                    const val = Number(row[topMetricKey] || 0);
-                    const pct = Math.max(6, Math.round((val / topRanking.max) * 100));
-                    const clickable = row.rowType === 'province' || row.rowType === 'uyef';
-
-                    return (
-                      <div
-                        key={row.id}
-                        onClick={() => {
-                          if (row.rowType === 'province' && row.provinceRef) {
-                            onSelectProvince(row.provinceRef);
-                          } else if (row.rowType === 'uyef' && row.uyefCountryId) {
-                            onSelectUyefCountry(row.uyefCountryId);
-                          }
-                        }}
-                        className={`py-2 flex items-center gap-3 ${
-                          clickable
-                            ? 'hover:bg-emerald-50/60 -mx-2 px-2 rounded-lg cursor-pointer transition-colors'
-                            : ''
-                        }`}
-                      >
-                        <span className="w-5 text-[11px] font-black text-slate-400 tabular-nums shrink-0">
-                          {idx + 1}.
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2 text-xs mb-1">
-                            <span className="font-bold text-slate-800 truncate">
-                              {String(row[topLabelKey] || '')}
-                            </span>
-                            <span className="font-extrabold text-slate-900 tabular-nums shrink-0">
-                              {val.toLocaleString('tr-TR')}
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-[#01352c] transition-all duration-300"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsMobileCatalogOpen(true)}
+                  className="no-print lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700 font-semibold cursor-pointer mr-1"
+                >
+                  <PanelLeftOpen className="w-3.5 h-3.5 text-[#00473e]" />
+                  <span>Raporlar</span>
+                </button>
+                <span className="truncate">Kurumsal Raporlama</span>
+                <span aria-hidden="true">/</span>
+                <span className="truncate">{scopeGroupLabel}</span>
+                <span aria-hidden="true">/</span>
+                <span className="font-semibold text-[#00473e] truncate">
+                  {REPORT_SCOPE_META[scope].shortLabel}
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight mt-1 truncate">
+                {activeReportTitle}
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">{activeDescription}</p>
             </div>
 
-            {/* Secondary Executive Breakdown Cards (Tailored per domain) */}
-            {secondaryHighlights.length > 0 && (
-              <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                  <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">
-                      {secondarySectionTitle}
-                    </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      {REPORT_SCOPE_META[scope].shortLabel} · {periodOption.label}
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  className={`mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 ${
-                    secondaryHighlights.length === 5
-                      ? 'lg:grid-cols-5'
-                      : secondaryHighlights.length === 2
-                      ? 'lg:grid-cols-2'
-                      : secondaryHighlights.length === 3
-                      ? 'lg:grid-cols-3'
-                      : 'lg:grid-cols-4'
-                  }`}
-                >
-                  {secondaryHighlights.map((item) => (
-                    <div
-                      key={item.label}
-                      className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/40 flex flex-col justify-between"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            data-no-randomize={scope === 'uyef' ? 'true' : undefined}
-                            className="text-xs font-extrabold text-slate-800 line-clamp-1"
-                          >
-                            {item.label}
-                          </span>
-                        </div>
-                        <div
-                          data-no-randomize={scope === 'uyef' ? 'true' : undefined}
-                          className="text-xl font-black text-slate-950 tabular-nums mt-1.5"
-                        >
-                          {item.value}
-                        </div>
-                      </div>
-                      <div>
-                        {item.pct !== undefined && (
-                          <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden mt-2.5">
-                            <div
-                              className={`h-full rounded-full ${item.barBg || 'bg-emerald-600'}`}
-                              style={{ width: `${Math.max(6, Math.min(100, item.pct))}%` }}
-                            />
-                          </div>
-                        )}
-                        <div className="mt-2 text-[11px] text-slate-500 leading-snug">
-                          {item.detail}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-        )}
-
-        {/* TAB 2: KARŞILAŞTIRMA MODU */}
-        {activeTab === 'karsilastirma' && (
-          <RaporKarsilastirmaPanel
-            provinces={provinces}
-            period={period}
-            randomSeed={randomSeed}
-            defaultAxis={scope === 'uyef' ? 'uyef_country' : 'province'}
-          />
-        )}
-
-        {/* TAB 3: DETAY VERİ TABLOSU */}
-        {activeTab === 'tablo' && (
-          <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            {/* Table Controls Toolbar */}
-            <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-slate-50/60">
-              <div className="relative flex-1 max-w-sm">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={tableSearch}
-                  onChange={(e) => setTableSearch(e.target.value)}
-                  placeholder="Tablo içinde ara..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {/* Column Visibility Dropdown */}
-                <div ref={colMenuRef} className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setIsColumnMenuOpen((prev) => !prev)}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    <Columns3 className="w-3.5 h-3.5 text-slate-500" />
-                    <span>
-                      Sütunlar ({activeColumns.length}/{effectiveAllColumns.length})
-                    </span>
-                  </button>
-
-                  {isColumnMenuOpen && (
-                    <div className="absolute right-0 mt-1.5 w-60 bg-white rounded-xl border border-slate-200 shadow-xl p-2 z-30">
-                      <div className="px-2 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center justify-between">
-                        <span>Görünür Sütunlar</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setVisibleColumns(effectiveAllColumns.map((c) => c.key))
-                          }
-                          className="text-emerald-700 hover:underline cursor-pointer"
-                        >
-                          Tümü
-                        </button>
-                      </div>
-                      <div className="max-h-64 overflow-y-auto space-y-0.5">
-                        {effectiveAllColumns.map((col) => {
-                          const checked = visibleColumns.includes(col.key);
-                          return (
-                            <button
-                              key={col.key}
-                              type="button"
-                              onClick={() => toggleColumnVisibility(col.key)}
-                              className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 text-left cursor-pointer"
-                            >
-                              <span
-                                className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 ${
-                                  checked
-                                    ? 'bg-emerald-600 border-emerald-600 text-white'
-                                    : 'border-slate-300 bg-white'
-                                }`}
-                              >
-                                {checked && <Check className="w-3 h-3 stroke-[3]" />}
-                              </span>
-                              <span className="truncate">{col.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleExportCurrentCsv}
-                  className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-900 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>CSV</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleOpenCurrentPreview}
-                  className="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-xs font-bold text-sky-900 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>Önizle</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleExportCurrentPdf}
-                  disabled={isExportingPdf}
-                  className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-900 flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
-                >
-                  {isExportingPdf ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <FileDown className="w-3.5 h-3.5" />
-                  )}
-                  <span>A4 PDF</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Responsive Table */}
-            {filteredAndSortedRows.length === 0 ? (
-              <div className="p-10 text-center">
-                <p className="text-sm font-bold text-slate-700">
-                  Seçilen filtrelerle eşleşen kayıt bulunamadı.
-                </p>
-                <p className="text-xs text-slate-500 mt-1">
-                  Arama ifadesini veya bölge/kıta filtresini sıfırlayarak tüm kayıtları görebilirsiniz.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRegionFilter('all');
-                    setContinentFilter('all');
-                    setTableSearch('');
-                  }}
-                  className="mt-3 px-4 py-1.5 rounded-lg bg-[#01352c] text-white text-xs font-bold cursor-pointer"
-                >
-                  Filtreleri Sıfırla
-                </button>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/80">
-                      {activeColumns.map((col) => {
-                        const isSorted = sortKey === col.key;
-                        return (
-                          <th
-                            key={col.key}
-                            className={`px-3.5 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-600 whitespace-nowrap ${
-                              col.align === 'right' ? 'text-right' : 'text-left'
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => handleSort(col.key)}
-                              className={`inline-flex items-center gap-1 hover:text-emerald-800 cursor-pointer ${
-                                col.align === 'right' ? 'flex-row-reverse' : ''
-                              }`}
-                            >
-                              <span>{col.label}</span>
-                              {isSorted ? (
-                                sortDir === 'asc' ? (
-                                  <ArrowUp className="w-3 h-3 text-emerald-700" />
-                                ) : (
-                                  <ArrowDown className="w-3 h-3 text-emerald-700" />
-                                )
-                              ) : (
-                                <ArrowUpDown className="w-3 h-3 text-slate-300" />
-                              )}
-                            </button>
-                          </th>
-                        );
-                      })}
-                      <th className="px-3 py-2.5 text-right text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                        İşlem
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {filteredAndSortedRows.map((row) => {
-                      const canNavigate = row.rowType === 'province' || row.rowType === 'uyef';
-                      return (
-                        <tr
-                          key={row.id}
-                          className="hover:bg-emerald-50/40 transition-colors"
-                        >
-                          {activeColumns.map((col) => (
-                            <td
-                              key={col.key}
-                              data-no-randomize={col.isStaticId ? 'true' : undefined}
-                              className={`px-3.5 py-2.5 whitespace-nowrap ${
-                                col.align === 'right'
-                                  ? 'text-right tabular-nums font-bold text-slate-900'
-                                  : col.key === 'name' || col.key === 'kurum'
-                                  ? 'font-extrabold text-slate-900'
-                                  : 'text-slate-600 font-medium'
-                              }`}
-                            >
-                              {formatCellValue(col, row)}
-                            </td>
-                          ))}
-                          <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                            {canNavigate ? (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (row.rowType === 'province' && row.provinceRef) {
-                                    onSelectProvince(row.provinceRef);
-                                  } else if (row.rowType === 'uyef' && row.uyefCountryId) {
-                                    onSelectUyefCountry(row.uyefCountryId);
-                                  }
-                                }}
-                                className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 hover:underline cursor-pointer"
-                              >
-                                <span>{row.rowType === 'uyef' ? 'Haritada Aç' : 'İl Detayı'}</span>
-                                <ExternalLink className="w-3 h-3" />
-                              </button>
-                            ) : (
-                              <span className="text-[11px] text-slate-400">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* TAB 4: KAYITLI RAPORLARIM */}
-        {activeTab === 'kayitli' && (
-          <section className="space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div>
-                <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
-                  Kayıtlı Özel Raporlarım ({savedReports.length})
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Sık kullandığınız rapor kombinasyonlarını açın, Excel (CSV) veya A4 PDF olarak indirin
-                </p>
-              </div>
+            <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsCustomModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-[#01352c] hover:bg-[#024a3e] text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer whitespace-nowrap self-start sm:self-auto"
+                className="btn btn-yesilay px-3.5 py-2 rounded-xl bg-[#01352c] hover:bg-[#024a3e] text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Yeni Özel Rapor</span>
+                <span>Özel Rapor</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportCurrentExcel}
+                className="px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-800 hover:text-emerald-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Excel (.xlsx)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportCurrentCsv}
+                className="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <span>CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIncludeChartsInPdf((prev) => !prev)}
+                aria-pressed={includeChartsInPdf}
+                title="PDF raporunda grafik ve renkli trend analizlerinin dahil edilip edilmeyeceğini seçin"
+                className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  includeChartsInPdf
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+                    : 'bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200/70'
+                }`}
+              >
+                <PieChart
+                  className={`w-3.5 h-3.5 ${includeChartsInPdf ? 'text-emerald-700' : 'text-slate-500'}`}
+                />
+                <span>PDF Grafik: {includeChartsInPdf ? 'Dahil' : 'Hariç'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenCurrentPreview}
+                className="px-3 py-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-800 hover:text-sky-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Eye className="w-3.5 h-3.5 text-sky-700" />
+                <span>Önizle</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportCurrentPdf}
+                disabled={isExportingPdf}
+                className="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-slate-800 hover:text-rose-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+              >
+                {isExportingPdf ? (
+                  <Loader2 className="w-3.5 h-3.5 text-rose-600 animate-spin" />
+                ) : (
+                  <FileDown className="w-3.5 h-3.5 text-rose-600" />
+                )}
+                <span>{isExportingPdf ? 'PDF Hazırlanıyor...' : 'A4 PDF'}</span>
               </button>
             </div>
+          </div>
 
-            {savedReports.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center">
-                <p className="text-sm font-bold text-slate-800">Henüz kayıtlı özel raporunuz yok.</p>
-                <p className="text-xs text-slate-500 mt-1">
-                  17 alandan herhangi biri için kendi filtre ve sütun setinizle özel rapor oluşturabilirsiniz.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setIsCustomModalOpen(true)}
-                  className="mt-4 px-4 py-2 rounded-xl bg-[#01352c] text-white text-xs font-extrabold cursor-pointer"
-                >
-                  İlk Özel Raporu Oluştur
-                </button>
+          {/* Inline Action Notice */}
+          {actionNotice && (
+            <div className="no-print px-4 py-2.5 rounded-xl bg-[#01352c] text-emerald-50 text-xs font-semibold flex items-center justify-between gap-2">
+              <span>{actionNotice}</span>
+              <button
+                type="button"
+                onClick={() => setActionNotice(null)}
+                className="text-emerald-300 hover:text-white text-xs font-bold cursor-pointer"
+              >
+                Kapat
+              </button>
+            </div>
+          )}
+
+          {/* CONTEXTUAL SUB-REPORT STRIP (for domains with sub-reports) */}
+          {subReportOptions.length > 0 && (
+            <section className="no-print bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-700 shrink-0">
+                <Layers className="w-4 h-4 text-[#00473e]" />
+                <span>Alt Raporlar</span>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {savedReports.map((rep) => {
-                  const pLabel =
-                    YEDAM_PERIOD_OPTIONS.find((p) => p.id === rep.period)?.label || rep.period;
-                  const geoLabel =
-                    rep.scope === 'uyef'
-                      ? rep.continentFilter === 'all'
-                        ? 'Tüm Kıtalar'
-                        : rep.continentFilter
-                      : isProvinceFilterableScope(rep.scope)
-                      ? rep.regionFilter === 'all'
-                        ? 'Tüm Türkiye'
-                        : rep.regionFilter
-                      : 'Genel Merkez';
-
+              <div className="flex flex-wrap items-center gap-1.5">
+                {subReportOptions.map((opt) => {
+                  const active = subReport === opt.id;
                   return (
-                    <div
-                      key={rep.id}
-                      className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-3"
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleSelectSubReport(opt.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#01352c] text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-[#00473e]'
+                      }`}
                     >
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <h4 className="text-sm font-extrabold text-slate-900 leading-snug">
-                            {rep.title}
-                          </h4>
-                          <span
-                            data-no-randomize="true"
-                            className="text-[11px] font-semibold text-slate-400 tabular-nums shrink-0"
-                          >
-                            {rep.createdAt}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-500 mt-1">{rep.description}</p>
-                        <div className="mt-2.5 text-[11px] font-bold text-emerald-800">
-                          {REPORT_SCOPE_META[rep.scope].shortLabel} · {pLabel} · {geoLabel} ·{' '}
-                          {rep.selectedColumns.length} sütun
-                        </div>
-                      </div>
-
-                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleLoadSavedReport(rep)}
-                            className="px-3 py-1.5 rounded-lg bg-[#01352c] hover:bg-[#024a3e] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
-                          >
-                            Raporu Aç
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleExportSavedCsv(rep)}
-                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>CSV</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handlePreviewSavedPdf(rep)}
-                            className="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Önizle</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleExportSavedPdf(rep)}
-                            disabled={isExportingPdf}
-                            className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-900 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap disabled:opacity-60"
-                          >
-                            <FileDown className="w-3.5 h-3.5" />
-                            <span>A4 PDF</span>
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteSavedReport(rep.id)}
-                          title="Raporu Sil"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
+                      {opt.label}
+                    </button>
                   );
                 })}
               </div>
+            </section>
+          )}
+
+          {/* COMPACT GLOBAL FILTER BAR + SEGMENTED VIEW TABS */}
+          <section className="no-print bg-white border border-slate-200 rounded-2xl p-3 sm:px-4 space-y-2.5">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 pr-1">
+                  <Filter className="w-3.5 h-3.5 text-[#00473e]" />
+                  <span>Filtreler</span>
+                </div>
+
+                {/* Period Selector */}
+                <select
+                  aria-label="Dönem Seçimi"
+                  value={period}
+                  onChange={(e) => setPeriod(e.target.value as YedamPeriodKey)}
+                  className="form-select form-select-yesilay w-auto px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  {YEDAM_PERIOD_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      Dönem: {opt.label}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Contextual Geographic Selectors */}
+                {scope === 'uyef' ? (
+                  <select
+                    aria-label="Kıta Filtresi"
+                    value={continentFilter}
+                    onChange={(e) => setContinentFilter(e.target.value as UyefContinent | 'all')}
+                    className="form-select form-select-yesilay w-auto px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-xs font-bold text-slate-800 cursor-pointer"
+                  >
+                    <option value="all">Tüm Kıtalar ({UYEF_COUNTRIES.length} Ülke)</option>
+                    {UYEF_CONTINENT_ORDER.map((cont) => (
+                      <option key={cont} value={cont}>
+                        Kıta: {cont}
+                      </option>
+                    ))}
+                  </select>
+                ) : provinceFilterable ? (
+                  <>
+                    <select
+                      aria-label="İl Filtresi"
+                      value={provinceFilter}
+                      onChange={(e) => handleProvinceFilterChange(e.target.value)}
+                      className="form-select form-select-yesilay w-auto px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/50 hover:bg-white text-xs font-bold text-slate-800 cursor-pointer"
+                    >
+                      <option value="all">Tüm İller (81 İl + KKTC)</option>
+                      {sortedProvinces.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({p.plate === 0 ? 'KKTC' : String(p.plate).padStart(2, '0')})
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      aria-label="İlçe Filtresi"
+                      value={districtFilter}
+                      disabled={provinceFilter === 'all'}
+                      onChange={(e) => handleDistrictFilterChange(e.target.value)}
+                      className="form-select form-select-yesilay w-auto px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/50 hover:bg-white text-xs font-bold text-slate-800 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <option value="all">
+                        {provinceFilter === 'all'
+                          ? 'İlçe: Önce İl Seçin'
+                          : `Tüm İlçeler (${availableDistricts.length} İlçe)`}
+                      </option>
+                      {availableDistricts.map((dist) => (
+                        <option key={dist} value={dist}>
+                          İlçe: {dist}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : null}
+              </div>
+
+              {/* View Mode Segmented Tabs */}
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 overflow-x-auto max-w-full">
+                {[
+                  { id: 'ozet', label: 'Özet & Grafikler', icon: BarChart3 },
+                  { id: 'karsilastirma', label: 'Karşılaştırma', icon: GitCompareArrows },
+                  { id: 'tablo', label: `Detay Tablo (${filteredAndSortedRows.length})`, icon: Table2 },
+                  { id: 'kayitli', label: `Kayıtlı (${savedReports.length})`, icon: Bookmark },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  const active = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id as RaporTab)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-white text-[#01352c] shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Active Removable Filter Controls Bar */}
+            {activeFilterChips.length > 0 && (
+              <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-[11px] font-semibold text-slate-400">Aktif Filtreler:</span>
+                {activeFilterChips.map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={chip.onClear}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 text-[11px] font-semibold transition-colors cursor-pointer"
+                  >
+                    <span>{chip.label}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 hover:underline cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Tümünü Temizle</span>
+                </button>
+              </div>
             )}
           </section>
-        )}
-      </div>
+
+          {/* EXECUTIVE KPI STRIP (4 cards with Period Delta & Annual Target Progress) */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            {liveAnalytics.enrichedKpis.map((kpi, idx) => {
+              const isPrimary = kpi.tone === 'emerald';
+              const isPositive = kpi.deltaPct >= 0;
+              const targetPct = Math.min(100, Math.max(68, Math.round(86 + kpi.deltaPct * 1.1 + idx * 2)));
+
+              return (
+                <div
+                  key={kpi.label}
+                  className={`card rounded-2xl border p-4 flex flex-col justify-between ${
+                    isPrimary
+                      ? 'bg-[#01352c] border-[#01352c] text-white'
+                      : 'card-yesilay bg-white border-slate-200 text-slate-900'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span
+                      className={`text-xs font-semibold ${
+                        isPrimary ? 'text-emerald-100' : 'text-slate-500'
+                      }`}
+                    >
+                      {kpi.label}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-0.5 text-[11px] font-extrabold tabular-nums shrink-0 ${
+                        isPrimary
+                          ? isPositive
+                            ? 'text-emerald-300'
+                            : 'text-amber-300'
+                          : isPositive
+                          ? 'text-emerald-700'
+                          : 'text-rose-600'
+                      }`}
+                    >
+                      {isPositive ? (
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      ) : (
+                        <ArrowDownRight className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {isPositive ? '+' : ''}
+                        {kpi.deltaPct.toLocaleString('tr-TR', {
+                          minimumFractionDigits: 1,
+                          maximumFractionDigits: 1,
+                        })}
+                        %
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="text-2xl sm:text-[26px] font-black tracking-tight tabular-nums mt-2 leading-none">
+                    {kpi.value}
+                  </div>
+
+                  {/* Annual Target Progress Bar */}
+                  <div className="mt-3 space-y-1">
+                    <div
+                      className={`flex items-center justify-between text-[11px] tabular-nums ${
+                        isPrimary ? 'text-emerald-100/80' : 'text-slate-500'
+                      }`}
+                    >
+                      <span className="truncate pr-2">{kpi.sub}</span>
+                      <span className="font-bold shrink-0">Hedef %{targetPct}</span>
+                    </div>
+                    <div
+                      className={`h-1.5 w-full rounded-full overflow-hidden ${
+                        isPrimary ? 'bg-white/15' : 'bg-slate-100'
+                      }`}
+                    >
+                      <div
+                        className={`h-full rounded-full ${
+                          isPrimary ? 'bg-emerald-400' : 'bg-[#00a86b]'
+                        }`}
+                        style={{ width: `${targetPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+
+          {/* TAB 1: ÖZET & GRAFİKLER */}
+          {activeTab === 'ozet' && (
+            <div className="space-y-4">
+              {/* Executive Insights Strip (Auto-generated key findings, clean hairline layout) */}
+              {executiveInsights.length > 0 && (
+                <section className="bg-white border border-slate-200 rounded-2xl px-4 sm:px-5 py-3.5">
+                  <div className="text-[11px] font-bold text-slate-500 mb-2.5">
+                    Öne Çıkan Bulgular · {periodOption.label}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-0 md:divide-x divide-slate-100">
+                    {executiveInsights.map((ins, i) => (
+                      <div
+                        key={ins.label}
+                        className={i > 0 ? 'md:pl-5' : 'md:pr-5'}
+                      >
+                        <div className="text-[11px] font-semibold text-slate-500">{ins.label}</div>
+                        <div
+                          className={`text-sm font-extrabold mt-0.5 tabular-nums ${
+                            ins.tone === 'emerald'
+                              ? 'text-[#00473e]'
+                              : ins.tone === 'amber'
+                              ? 'text-amber-700'
+                              : 'text-slate-900'
+                          }`}
+                        >
+                          {ins.headline}
+                        </div>
+                        <div className="text-xs text-slate-500 mt-0.5 leading-snug">
+                          {ins.detail}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Interactive Executive Charts (Trend + Donut + Delta Group Bars + Top 10) */}
+              <ReportChartsSection
+                scopeLabel={REPORT_SCOPE_META[scope].shortLabel}
+                periodLabel={periodOption.label}
+                groupChartTitle={groupChartTitle}
+                groupBars={liveAnalytics.enrichedBars}
+                trendPoints={liveAnalytics.trendPoints}
+                topChartTitle={topChartTitle}
+                topRows={topRanking.rows}
+                topMax={topRanking.max}
+                topMetricKey={topMetricKey}
+                topLabelKey={topLabelKey}
+                canCrossFilterGroup={canCrossFilterGroup}
+                activeGroupFilterLabel={activeGroupFilterLabel}
+                onSelectGroupBar={handleSelectGroupBar}
+                onOpenDetailTable={() => setActiveTab('tablo')}
+                onSelectProvinceRow={(row) => {
+                  if (row.rowType === 'province' && row.provinceRef) {
+                    onSelectProvince(row.provinceRef);
+                  } else if (row.rowType === 'uyef' && row.uyefCountryId) {
+                    onSelectUyefCountry(row.uyefCountryId);
+                  }
+                }}
+              />
+
+              {/* Secondary Executive Breakdown (Clean flat grid with hairline dividers) */}
+              {secondaryHighlights.length > 0 && (
+                <section className="card card-yesilay bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-slate-900">
+                        {secondarySectionTitle}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {REPORT_SCOPE_META[scope].shortLabel} · {periodOption.label}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 ${
+                      secondaryHighlights.length === 5
+                        ? 'lg:grid-cols-5'
+                        : secondaryHighlights.length === 2
+                        ? 'lg:grid-cols-2'
+                        : secondaryHighlights.length === 3
+                        ? 'lg:grid-cols-3'
+                        : 'lg:grid-cols-4'
+                    }`}
+                  >
+                    {secondaryHighlights.map((item) => (
+                      <div
+                        key={item.label}
+                        className="pb-3 sm:pb-0 border-b sm:border-b-0 border-slate-100 flex flex-col justify-between"
+                      >
+                        <div>
+                          <span
+                            data-no-randomize={scope === 'uyef' ? 'true' : undefined}
+                            className="text-xs font-semibold text-slate-600 line-clamp-1"
+                          >
+                            {item.label}
+                          </span>
+                          <div
+                            data-no-randomize={scope === 'uyef' ? 'true' : undefined}
+                            className="text-xl font-black text-slate-950 tabular-nums mt-1"
+                          >
+                            {item.value}
+                          </div>
+                        </div>
+                        <div>
+                          {item.pct !== undefined && (
+                            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden mt-2">
+                              <div
+                                className={`h-full rounded-full ${item.barBg || 'bg-emerald-600'}`}
+                                style={{ width: `${Math.max(6, Math.min(100, item.pct))}%` }}
+                              />
+                            </div>
+                          )}
+                          <div className="mt-1.5 text-xs text-slate-500 leading-snug">
+                            {item.detail}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: KARŞILAŞTIRMA MODU */}
+          {activeTab === 'karsilastirma' && (
+            <RaporKarsilastirmaPanel
+              provinces={provinces}
+              period={period}
+              randomSeed={randomSeed}
+              defaultAxis={scope === 'uyef' ? 'uyef_country' : 'province'}
+            />
+          )}
+
+          {/* TAB 3: DETAY VERİ TABLOSU (Sticky Header, Conditional Highlighting, Totals Footer & Pagination) */}
+          {activeTab === 'tablo' && (
+            <section className="card card-yesilay bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              {/* Table Controls Toolbar */}
+              <div className="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-slate-50/60">
+                <div className="relative flex-1 max-w-sm">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={tableSearch}
+                    onChange={(e) => setTableSearch(e.target.value)}
+                    placeholder="Tablo içinde ara..."
+                    className="form-control form-control-yesilay w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Column Visibility Dropdown */}
+                  <div ref={colMenuRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setIsColumnMenuOpen((prev) => !prev)}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <Columns3 className="w-3.5 h-3.5 text-slate-500" />
+                      <span>
+                        Sütunlar ({activeColumns.length}/{effectiveAllColumns.length})
+                      </span>
+                    </button>
+
+                    {isColumnMenuOpen && (
+                      <div className="card card-yesilay absolute right-0 mt-1.5 w-60 bg-white rounded-xl border border-slate-200 shadow-xl p-2 z-30">
+                        <div className="px-2 py-1.5 text-[11px] font-bold text-slate-500 flex items-center justify-between">
+                          <span>Görünür Sütunlar</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setVisibleColumns(effectiveAllColumns.map((c) => c.key))
+                            }
+                            className="text-emerald-700 hover:underline cursor-pointer"
+                          >
+                            Tümü
+                          </button>
+                        </div>
+                        <div className="max-h-64 overflow-y-auto space-y-0.5">
+                          {effectiveAllColumns.map((col) => {
+                            const checked = visibleColumns.includes(col.key);
+                            return (
+                              <button
+                                key={col.key}
+                                type="button"
+                                onClick={() => toggleColumnVisibility(col.key)}
+                                className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 text-left cursor-pointer"
+                              >
+                                <span
+                                  className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 ${
+                                    checked
+                                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                                      : 'border-slate-300 bg-white'
+                                  }`}
+                                >
+                                  {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                                </span>
+                                <span className="truncate">{col.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleExportCurrentExcel}
+                    className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-900 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>Excel</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleExportCurrentCsv}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>CSV</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleOpenCurrentPreview}
+                    className="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-xs font-bold text-sky-900 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Önizle</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleExportCurrentPdf}
+                    disabled={isExportingPdf}
+                    className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-900 flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
+                  >
+                    {isExportingPdf ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <FileDown className="w-3.5 h-3.5" />
+                    )}
+                    <span>A4 PDF</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Responsive Scrollable Table with Sticky Header & Totals Footer */}
+              {filteredAndSortedRows.length === 0 ? (
+                <div className="p-10 text-center">
+                  <p className="text-sm font-bold text-slate-700">
+                    Seçilen filtrelerle eşleşen kayıt bulunamadı.
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Arama ifadesini veya bölge/kıta filtresini sıfırlayarak tüm kayıtları görebilirsiniz.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="btn btn-yesilay mt-3 px-4 py-1.5 rounded-lg bg-[#01352c] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Filtreleri Sıfırla
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="table-responsive max-h-[540px] overflow-auto">
+                    <table className="table table-hover table-yesilay align-middle w-full text-left border-collapse mb-0">
+                      <thead className="sticky top-0 z-10 bg-slate-50 shadow-[0_1px_0_0_#e2e8f0]">
+                        <tr>
+                          {activeColumns.map((col) => {
+                            const isSorted = sortKey === col.key;
+                            return (
+                              <th
+                                key={col.key}
+                                className={`px-3.5 py-2.5 text-[11px] font-bold text-slate-600 whitespace-nowrap bg-slate-50 ${
+                                  col.align === 'right' ? 'text-right' : 'text-left'
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => handleSort(col.key)}
+                                  className={`inline-flex items-center gap-1 hover:text-emerald-800 cursor-pointer ${
+                                    col.align === 'right' ? 'flex-row-reverse' : ''
+                                  }`}
+                                >
+                                  <span>{col.label}</span>
+                                  {isSorted ? (
+                                    sortDir === 'asc' ? (
+                                      <ArrowUp className="w-3 h-3 text-emerald-700" />
+                                    ) : (
+                                      <ArrowDown className="w-3 h-3 text-emerald-700" />
+                                    )
+                                  ) : (
+                                    <ArrowUpDown className="w-3 h-3 text-slate-300" />
+                                  )}
+                                </button>
+                              </th>
+                            );
+                          })}
+                          <th className="px-3 py-2.5 text-right text-[11px] font-bold text-slate-400 bg-slate-50">
+                            İşlem
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-xs">
+                        {paginatedRows.map((row) => {
+                          const canNavigate = row.rowType === 'province' || row.rowType === 'uyef';
+                          return (
+                            <tr
+                              key={row.id}
+                              className="hover:bg-emerald-50/40 transition-colors"
+                            >
+                              {activeColumns.map((col) => {
+                                const rawVal = row[col.key];
+                                const isPctCol = PERCENT_COLUMNS.has(col.key);
+                                const numPct = isPctCol ? Number(rawVal || 0) : null;
+                                const isStatusCol = col.key === 'durum';
+                                const statusText = isStatusCol ? String(rawVal ?? '') : '';
+
+                                let cellTone =
+                                  col.align === 'right'
+                                    ? 'text-right tabular-nums font-bold text-slate-900'
+                                    : col.key === 'name' || col.key === 'kurum'
+                                    ? 'font-bold text-slate-950'
+                                    : 'text-slate-600 font-medium';
+
+                                if (isPctCol && numPct !== null) {
+                                  if (numPct >= 88) {
+                                    cellTone = 'text-right tabular-nums font-extrabold text-emerald-700';
+                                  } else if (numPct < 60 && col.key !== 'ilkKezOrani' && col.key !== 'yillikArtis') {
+                                    cellTone = 'text-right tabular-nums font-extrabold text-amber-700';
+                                  }
+                                } else if (isStatusCol) {
+                                  if (/kritik|gecik|risk/i.test(statusText)) {
+                                    cellTone = 'font-bold text-rose-700';
+                                  } else if (/tamam|aktif|yeterli|yayında|normal/i.test(statusText)) {
+                                    cellTone = 'font-bold text-emerald-700';
+                                  } else if (/devam|plan|yenile|sevkiyat|yoğun/i.test(statusText)) {
+                                    cellTone = 'font-semibold text-amber-700';
+                                  }
+                                }
+
+                                return (
+                                  <td
+                                    key={col.key}
+                                    data-no-randomize={col.isStaticId ? 'true' : undefined}
+                                    className={`px-3.5 py-2.5 whitespace-nowrap ${cellTone}`}
+                                  >
+                                    {formatCellValue(col, row)}
+                                  </td>
+                                );
+                              })}
+                              <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                                {canNavigate ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (row.rowType === 'province' && row.provinceRef) {
+                                        onSelectProvince(row.provinceRef);
+                                      } else if (row.rowType === 'uyef' && row.uyefCountryId) {
+                                        onSelectUyefCountry(row.uyefCountryId);
+                                      }
+                                    }}
+                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 hover:underline cursor-pointer"
+                                  >
+                                    <span>{row.rowType === 'uyef' ? 'Haritada Aç' : 'İl Detayı'}</span>
+                                    <ExternalLink className="w-3 h-3" />
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] text-slate-400">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                      {/* Sticky Summary Totals / Averages Row */}
+                      <tfoot className="sticky bottom-0 z-10 bg-emerald-50/95 border-t-2 border-emerald-200 text-xs">
+                        <tr>
+                          {activeColumns.map((col, idx) => (
+                            <td
+                              key={col.key}
+                              className={`px-3.5 py-2.5 whitespace-nowrap font-extrabold text-[#00473e] bg-emerald-50/95 ${
+                                col.align === 'right' ? 'text-right tabular-nums' : 'text-left'
+                              }`}
+                            >
+                              {idx === 0 ? 'TOPLAM / ORT.' : currentTotalsRow[col.key] ?? '—'}
+                            </td>
+                          ))}
+                          <td className="px-3 py-2.5 text-right text-[11px] font-bold text-emerald-800 bg-emerald-50/95 whitespace-nowrap tabular-nums">
+                            {filteredAndSortedRows.length} kayıt
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+
+                  {/* Pagination Footer Bar */}
+                  <div className="px-4 sm:px-5 py-2.5 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 text-slate-600 tabular-nums">
+                      <span>
+                        Gösterilen:{' '}
+                        <strong className="text-slate-900">
+                          {pageSize === 0
+                            ? `1–${filteredAndSortedRows.length}`
+                            : `${(safePage - 1) * pageSize + 1}–${Math.min(
+                                safePage * pageSize,
+                                filteredAndSortedRows.length
+                              )}`}
+                        </strong>{' '}
+                        / {filteredAndSortedRows.length} kayıt
+                      </span>
+                      <span aria-hidden="true" className="text-slate-300">|</span>
+                      <label className="inline-flex items-center gap-1.5">
+                        <span className="text-slate-500">Satır:</span>
+                        <select
+                          value={pageSize}
+                          onChange={(e) => setPageSize(Number(e.target.value))}
+                          className="form-select form-select-yesilay w-auto py-0.5 pl-2 pr-6 text-xs font-bold rounded-md border border-slate-200 bg-white text-slate-800 cursor-pointer"
+                        >
+                          <option value={20}>20</option>
+                          <option value={50}>50</option>
+                          <option value={0}>Tümü</option>
+                        </select>
+                      </label>
+                    </div>
+
+                    {totalPages > 1 && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                          <span>Önceki</span>
+                        </button>
+                        <span className="px-2 font-bold text-slate-700 tabular-nums">
+                          {safePage} / {totalPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                        >
+                          <span>Sonraki</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+
+          {/* TAB 4: KAYITLI RAPORLARIM */}
+          {activeTab === 'kayitli' && (
+            <section className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+                    Kayıtlı Özel Raporlarım ({savedReports.length})
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Sık kullandığınız rapor kombinasyonlarını açın, Excel (.xlsx), CSV veya A4 PDF olarak indirin
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsCustomModalOpen(true)}
+                  className="btn btn-yesilay px-3.5 py-2 rounded-xl bg-[#01352c] hover:bg-[#024a3e] text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer whitespace-nowrap self-start sm:self-auto"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Yeni Özel Rapor</span>
+                </button>
+              </div>
+
+              {savedReports.length === 0 ? (
+                <div className="card card-yesilay bg-white border border-slate-200 rounded-2xl p-10 text-center">
+                  <p className="text-sm font-bold text-slate-800">Henüz kayıtlı özel raporunuz yok.</p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Tüm rapor alanlarından herhangi biri için kendi filtre ve sütun setinizle özel rapor oluşturabilirsiniz.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsCustomModalOpen(true)}
+                    className="btn btn-yesilay mt-4 px-4 py-2 rounded-xl bg-[#01352c] text-white text-xs font-extrabold cursor-pointer"
+                  >
+                    İlk Özel Raporu Oluştur
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {savedReports.map((rep) => {
+                    const pLabel =
+                      YEDAM_PERIOD_OPTIONS.find((p) => p.id === rep.period)?.label || rep.period;
+                    const geoLabel =
+                      rep.scope === 'uyef'
+                        ? rep.continentFilter === 'all'
+                          ? 'Tüm Kıtalar'
+                          : rep.continentFilter
+                        : isProvinceFilterableScope(rep.scope)
+                        ? rep.regionFilter === 'all'
+                          ? 'Tüm Türkiye'
+                          : rep.regionFilter
+                        : 'Genel Merkez';
+
+                    return (
+                      <div
+                        key={rep.id}
+                        className="card card-yesilay bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-3"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <h4 className="text-sm font-extrabold text-slate-900 leading-snug">
+                              {rep.title}
+                            </h4>
+                            <span
+                              data-no-randomize="true"
+                              className="text-[11px] font-semibold text-slate-400 tabular-nums shrink-0"
+                            >
+                              {rep.createdAt}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 mt-1">{rep.description}</p>
+                          <div className="mt-2.5 text-[11px] font-semibold text-emerald-800">
+                            {REPORT_SCOPE_META[rep.scope].shortLabel} · {pLabel} · {geoLabel} ·{' '}
+                            {rep.selectedColumns.length} sütun
+                          </div>
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleLoadSavedReport(rep)}
+                              className="px-3 py-1.5 rounded-lg bg-[#01352c] hover:bg-[#024a3e] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                            >
+                              Raporu Aç
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleExportSavedExcel(rep)}
+                              className="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            >
+                              <FileSpreadsheet className="w-3.5 h-3.5" />
+                              <span>Excel</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleExportSavedCsv(rep)}
+                              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>CSV</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handlePreviewSavedPdf(rep)}
+                              className="px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Önizle</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleExportSavedPdf(rep)}
+                              disabled={isExportingPdf}
+                              className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-900 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap disabled:opacity-60"
+                            >
+                              <FileDown className="w-3.5 h-3.5" />
+                              <span>PDF</span>
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSavedReport(rep.id)}
+                            title="Raporu Sil"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+      </main>
 
       {/* Custom Report Builder Modal */}
       <OzelRaporModal
@@ -1835,6 +2461,6 @@ export const RaporlarDashboard: React.FC<RaporlarDashboardProps> = ({
           showNotice(`"${fileName}" A4 PDF olarak indirildi.`);
         }}
       />
-    </main>
+    </div>
   );
 };

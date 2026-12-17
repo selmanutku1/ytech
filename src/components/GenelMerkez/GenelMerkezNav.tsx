@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { GenelMerkezSection } from '../../types';
+import { EGITIM_TEKNOLOJILERI_ALT_BASLIKLAR } from './subviews/AkademiEtBaslikDetayPanel';
 
 interface GenelMerkezNavProps {
   activeSection: GenelMerkezSection;
@@ -88,7 +89,18 @@ export const GenelMerkezNav: React.FC<GenelMerkezNavProps> = ({
       title: 'Yeşilay Akademi',
       icon: GraduationCap,
       subitems: [
-        { id: 'egitim_teknolojileri', label: 'Eğitim Teknolojileri' },
+        { id: 'faaliyet_goruntuleme', label: 'Faaliyet Görüntüleme' },
+        {
+          id: 'egitim_teknolojileri',
+          label: 'Eğitim Teknolojileri',
+          children: EGITIM_TEKNOLOJILERI_ALT_BASLIKLAR.map(({ id, label }) => ({
+            id,
+            label,
+          })),
+        },
+        { id: 'icerik_gelistirme', label: 'İçerik Geliştirme' },
+        { id: 'icerik_degerlendirme', label: 'İçerik Değerlendirme' },
+        { id: 'akademi_egitimleri', label: 'Akademi Eğitimleri' },
         { id: 'kurumsal_egitimler', label: 'Kurumsal Eğitimler' },
         { id: 'bireysel_egitimler', label: 'Bireysel Eğitimler' },
         { id: 'uzmanlik_egitimleri', label: 'Uzmanlık Eğitimleri' },

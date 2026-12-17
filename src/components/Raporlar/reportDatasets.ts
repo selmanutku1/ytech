@@ -38,6 +38,7 @@ import {
   PROTOCOLS_LIST,
 } from '../../data/mockData';
 import { PROVINCE_DISTRICTS_MAP } from '../../data/turkeyDistrictsData';
+import { TADILAT_KURULUM_PROJELERI } from '../../data/insaiProjelerData';
 import { jitterInt } from '../../utils/dataRandomizer';
 import { ReportScope, ReportSubScope, TURKEY_REGIONS } from './reportTypes';
 
@@ -92,14 +93,32 @@ export function buildReportDataset(params: {
   const rndPeriod = (val: number, key: string, minVal = 1) =>
     Math.max(minVal, Math.round(rnd(val, key, minVal) * pFactor));
 
-  const filteredProvinces = provinces.filter((p) =>
-    regionFilter === 'all' ? true : p.region === regionFilter
-  );
+  const selectedProvince =
+    provinceFilter !== 'all' ? provinces.find((p) => p.id === provinceFilter || p.name === provinceFilter) : undefined;
 
-  const yedamAgg = getAggregatedYedamStats({
-    region: regionFilter === 'all' ? 'all' : regionFilter,
-    period,
+  const filteredProvinces = provinces.filter((p) => {
+    if (selectedProvince && p.id !== selectedProvince.id) return false;
+    if (regionFilter !== 'all' && p.region !== regionFilter) return false;
+    return true;
   });
+
+  const yedamAgg = selectedProvince
+    ? (() => {
+        const st = getYedamStatsForProvince(selectedProvince, period);
+        return {
+          toplamDanisan: st.toplamDanisan,
+          merkezSayisi: selectedProvince.yedamCount || 1,
+          ilSayisi: 1,
+          ilkKezBasvuran: st.ilkKezBasvuran,
+          ilkKezOrani: st.toplamDanisan > 0 ? (st.ilkKezBasvuran / st.toplamDanisan) * 100 : 0,
+          operasyon: st.operasyon,
+          bagimliliklar: st.bagimliliklar,
+        };
+      })()
+    : getAggregatedYedamStats({
+        region: regionFilter === 'all' ? 'all' : regionFilter,
+        period,
+      });
 
   // =========================================================================
   // 1. UYEF (70 ÜLKE)
@@ -875,15 +894,1237 @@ export function buildReportDataset(params: {
   // 7. YEŞİLAY AKADEMİ
   // =========================================================================
   if (scope === 'yesilay_akademi') {
+    if (subReport === 'egitim_teknolojileri_konsolide') {
+      const etConsolidatedRows: GenericReportRow[] = [
+        // 01 Kullanıcı ve Erişim - LMS
+        {
+          id: 'et_01_01',
+          rowType: 'gm',
+          kod: 'ET-01.01',
+          bolumKodu: '01',
+          altBaslik: '01 Kullanıcı ve Erişim - LMS',
+          gosterge: 'Toplam kayıtlı kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(142481, 'et01_toplam_kayitli', 100000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(142481, 'et01_toplam_kayitli', 100000),
+          aciklama: 'Yeşilay Akademi sistemine kayıtlı toplam kullanıcı hesabı',
+        },
+        {
+          id: 'et_01_02',
+          rowType: 'gm',
+          kod: 'ET-01.02',
+          bolumKodu: '01',
+          altBaslik: '01 Kullanıcı ve Erişim - LMS',
+          gosterge: 'Aktif kullanıcı',
+          birim: 'Tekil kişi',
+          deger: rndPeriod(104859, 'et01_aktif_kullanici', 70000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(104859, 'et01_aktif_kullanici', 70000),
+          aciklama: 'Kayıtlı kullanıcıların %73,6’sını oluşturan aktif tekil kişi sayısı',
+        },
+        {
+          id: 'et_01_03',
+          rowType: 'gm',
+          kod: 'ET-01.03',
+          bolumKodu: '01',
+          altBaslik: '01 Kullanıcı ve Erişim - LMS',
+          gosterge: '2026 kayıt olan kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(29286, 'et01_kayit_2026', 15000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(29286, 'et01_kayit_2026', 15000),
+          aciklama: '2026 yılı içerisinde sisteme yeni kaydı oluşturulan kullanıcılar',
+        },
+        {
+          id: 'et_01_04',
+          rowType: 'gm',
+          kod: 'ET-01.04',
+          bolumKodu: '01',
+          altBaslik: '01 Kullanıcı ve Erişim - LMS',
+          gosterge: 'İlk kez giriş yapan kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(18356, 'et01_ilk_kez_giris', 10000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(18356, 'et01_ilk_kez_giris', 10000),
+          aciklama: 'İlk oturum aktivasyonunu tamamlayarak platforma giriş yapan kullanıcılar',
+        },
+        {
+          id: 'et_01_05',
+          rowType: 'gm',
+          kod: 'ET-01.05',
+          bolumKodu: '01',
+          altBaslik: '01 Kullanıcı ve Erişim - LMS',
+          gosterge: 'Toplam sistem giriş sayısı',
+          birim: 'Adet',
+          deger: rndPeriod(127992, 'et01_toplam_giris', 80000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(127992, 'et01_toplam_giris', 80000),
+          aciklama: 'Mobil ve PC kanalları üzerinden gerçekleşen toplam oturum açma adedi',
+        },
+        {
+          id: 'et_01_06',
+          rowType: 'gm',
+          kod: 'ET-01.06',
+          bolumKodu: '01',
+          altBaslik: '01 Kullanıcı ve Erişim - LMS',
+          gosterge: 'Ortalama giriş sayısı',
+          birim: 'Adet/kişi',
+          deger: '6,15',
+          sayi: 6.15,
+          aciklama: 'Kullanıcı başına düşen ortalama sistem giriş sıklığı',
+        },
+        {
+          id: 'et_01_07',
+          rowType: 'gm',
+          kod: 'ET-01.07',
+          bolumKodu: '01',
+          altBaslik: '01 Kullanıcı ve Erişim - LMS',
+          gosterge: 'Giriş yapmayan kayıtlı kullanıcı (2026 yılı)',
+          birim: 'Kişi',
+          deger: rndPeriod(86515, 'et01_giris_yapmayan', 50000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(86515, 'et01_giris_yapmayan', 50000),
+          aciklama: '2026 döneminde henüz oturum açmamış kayıtlı hesap sayısı',
+        },
+        {
+          id: 'et_01_08',
+          rowType: 'gm',
+          kod: 'ET-01.08',
+          bolumKodu: '01',
+          altBaslik: '01 Kullanıcı ve Erişim - LMS',
+          gosterge: 'Son 30 gün aktif kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(11878, 'et01_son_30_aktif', 6000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(11878, 'et01_son_30_aktif', 6000),
+          aciklama: 'Son 30 günde eğitim ve portal erişimi sağlayan tekil kullanıcı',
+        },
+        {
+          id: 'et_01_09',
+          rowType: 'gm',
+          kod: 'ET-01.09',
+          bolumKodu: '01',
+          altBaslik: '01 Kullanıcı ve Erişim - LMS',
+          gosterge: 'Son 30 gün aktif kullanıcı - Toplam Giriş Sayısı',
+          birim: 'Adet',
+          deger: rndPeriod(24310, 'et01_son_30_giris', 12000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(24310, 'et01_son_30_giris', 12000),
+          aciklama: 'Son 30 gün içinde gerçekleşen toplam oturum açma hacmi',
+        },
+
+        // 02 Eğitim Atama ve Erişim - LMS
+        {
+          id: 'et_02_01',
+          rowType: 'gm',
+          kod: 'ET-02.01',
+          bolumKodu: '02',
+          altBaslik: '02 Eğitim Atama ve Erişim - LMS',
+          gosterge: 'Toplam eğitim sayısı',
+          birim: 'Adet',
+          deger: rnd(2416, 'et02_toplam_egitim', 1800).toLocaleString('tr-TR'),
+          sayi: rnd(2416, 'et02_toplam_egitim', 1800),
+          aciklama: 'LMS kataloğunda yer alan toplam eğitim adedi',
+        },
+        {
+          id: 'et_02_02',
+          rowType: 'gm',
+          kod: 'ET-02.02',
+          bolumKodu: '02',
+          altBaslik: '02 Eğitim Atama ve Erişim - LMS',
+          gosterge: 'Aktif eğitim sayısı',
+          birim: 'Adet',
+          deger: rnd(110, 'et02_aktif_egitim', 80).toLocaleString('tr-TR'),
+          sayi: rnd(110, 'et02_aktif_egitim', 80),
+          aciklama: 'Halihazırda atama ve erişime açık aktif eğitim sayısı',
+        },
+        {
+          id: 'et_02_03',
+          rowType: 'gm',
+          kod: 'ET-02.03',
+          bolumKodu: '02',
+          altBaslik: '02 Eğitim Atama ve Erişim - LMS',
+          gosterge: 'Yeni yayınlanan eğitim',
+          birim: 'Adet',
+          deger: rndPeriod(39, 'et02_yeni_yayinlanan', 20).toLocaleString('tr-TR'),
+          sayi: rndPeriod(39, 'et02_yeni_yayinlanan', 20),
+          aciklama: 'Dönem içerisinde yayına alınan yeni eğitim adedi',
+        },
+        {
+          id: 'et_02_04',
+          rowType: 'gm',
+          kod: 'ET-02.04',
+          bolumKodu: '02',
+          altBaslik: '02 Eğitim Atama ve Erişim - LMS',
+          gosterge: 'Eğitim atanan tekil kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(94620, 'et02_atanan_tekil', 60000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(94620, 'et02_atanan_tekil', 60000),
+          aciklama: 'Kendisine en az bir eğitim ataması yapılan tekil kullanıcı sayısı',
+        },
+        {
+          id: 'et_02_05',
+          rowType: 'gm',
+          kod: 'ET-02.05',
+          bolumKodu: '02',
+          altBaslik: '02 Eğitim Atama ve Erişim - LMS',
+          gosterge: 'Toplam eğitim ataması',
+          birim: 'Adet',
+          deger: rndPeriod(735189, 'et02_toplam_atama', 450000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(735189, 'et02_toplam_atama', 450000),
+          aciklama: 'Kullanıcılara gerçekleştirilen toplam eğitim atama adedi',
+        },
+        {
+          id: 'et_02_06',
+          rowType: 'gm',
+          kod: 'ET-02.06',
+          bolumKodu: '02',
+          altBaslik: '02 Eğitim Atama ve Erişim - LMS',
+          gosterge: 'Eğitime başlayan kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(62480, 'et02_baslayan', 40000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(62480, 'et02_baslayan', 40000),
+          aciklama: 'Atanan eğitimine en az bir kez erişim sağlayıp başlayan kişi sayısı',
+        },
+        {
+          id: 'et_02_07',
+          rowType: 'gm',
+          kod: 'ET-02.07',
+          bolumKodu: '02',
+          altBaslik: '02 Eğitim Atama ve Erişim - LMS',
+          gosterge: 'Eğitime başlamayan kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(32140, 'et02_baslamayan', 18000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(32140, 'et02_baslamayan', 18000),
+          aciklama: 'Eğitim ataması yapıldığı halde henüz başlamamış kişi sayısı',
+        },
+        {
+          id: 'et_02_08',
+          rowType: 'gm',
+          kod: 'ET-02.08',
+          bolumKodu: '02',
+          altBaslik: '02 Eğitim Atama ve Erişim - LMS',
+          gosterge: 'Eğitime başlama oranı',
+          birim: '%',
+          deger: '%66,0',
+          sayi: 66.0,
+          aciklama: 'Eğitime başlayan kullanıcıların eğitim atanan kullanıcılara oranı',
+        },
+        {
+          id: 'et_02_09',
+          rowType: 'gm',
+          kod: 'ET-02.09',
+          bolumKodu: '02',
+          altBaslik: '02 Eğitim Atama ve Erişim - LMS',
+          gosterge: 'Kullanıcı başına eğitim',
+          birim: 'Adet',
+          deger: '7',
+          sayi: 7,
+          aciklama: 'Kullanıcı başına düşen ortalama atanan eğitim adedi',
+        },
+
+        // 03 Tamamlama ve İlerleme - LMS
+        {
+          id: 'et_03_01',
+          rowType: 'gm',
+          kod: 'ET-03.01',
+          bolumKodu: '03',
+          altBaslik: '03 Tamamlama ve İlerleme - LMS',
+          gosterge: 'Eğitim tamamlayan tekil kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(45315, 'et03_tamamlayan_tekil', 30000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(45315, 'et03_tamamlayan_tekil', 30000),
+          aciklama: 'En az bir eğitimi başarıyla tamamlayan tekil kişi sayısı',
+        },
+        {
+          id: 'et_03_02',
+          rowType: 'gm',
+          kod: 'ET-03.02',
+          bolumKodu: '03',
+          altBaslik: '03 Tamamlama ve İlerleme - LMS',
+          gosterge: 'Toplam eğitim tamamlama',
+          birim: 'Adet',
+          deger: rndPeriod(547567, 'et03_toplam_tamamlama', 350000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(547567, 'et03_toplam_tamamlama', 350000),
+          aciklama: 'Sistem genelinde gerçekleştirilen toplam eğitim tamamlama adedi',
+        },
+        {
+          id: 'et_03_03',
+          rowType: 'gm',
+          kod: 'ET-03.03',
+          bolumKodu: '03',
+          altBaslik: '03 Tamamlama ve İlerleme - LMS',
+          gosterge: 'Eğitim tamamlama oranı',
+          birim: '%',
+          deger: '%74,0',
+          sayi: 74.0,
+          aciklama: 'Atanan ve yürütülen eğitimlerde ulaşılan genel tamamlama yüzdesi',
+        },
+        {
+          id: 'et_03_04',
+          rowType: 'gm',
+          kod: 'ET-03.04',
+          bolumKodu: '03',
+          altBaslik: '03 Tamamlama ve İlerleme - LMS',
+          gosterge: 'Eğitimi devam eden kullanıcı',
+          birim: 'Eğitim Bazında',
+          deger: rndPeriod(187678, 'et03_devam_eden', 120000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(187678, 'et03_devam_eden', 120000),
+          aciklama: 'Eğitim bazında süreci devam etmekte olan aktif kullanıcı kaydı',
+        },
+        {
+          id: 'et_03_05',
+          rowType: 'gm',
+          kod: 'ET-03.05',
+          bolumKodu: '03',
+          altBaslik: '03 Tamamlama ve İlerleme - LMS',
+          gosterge: 'Yarım bırakan kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(9420, 'et03_yarim_birakan', 5000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(9420, 'et03_yarim_birakan', 5000),
+          aciklama: 'Eğitime başlayıp tamamlamadan bırakan tekil kullanıcı sayısı',
+        },
+        {
+          id: 'et_03_06',
+          rowType: 'gm',
+          kod: 'ET-03.06',
+          bolumKodu: '03',
+          altBaslik: '03 Tamamlama ve İlerleme - LMS',
+          gosterge: 'Ortalama ilerleme oranı',
+          birim: '%',
+          deger: '%58,4',
+          sayi: 58.4,
+          aciklama: 'Devam eden eğitimlerdeki ortalama modül ilerleme yüzdesi',
+        },
+        {
+          id: 'et_03_07',
+          rowType: 'gm',
+          kod: 'ET-03.07',
+          bolumKodu: '03',
+          altBaslik: '03 Tamamlama ve İlerleme - LMS',
+          gosterge: 'Ortalama tamamlama süresi',
+          birim: 'Dakika',
+          deger: '48',
+          sayi: 48,
+          aciklama: 'Bir eğitimin başlangıçtan bitişe kadar ortalama tamamlanma süresi',
+        },
+        {
+          id: 'et_03_08',
+          rowType: 'gm',
+          kod: 'ET-03.08',
+          bolumKodu: '03',
+          altBaslik: '03 Tamamlama ve İlerleme - LMS',
+          gosterge: 'Süresi dolan eğitim',
+          birim: 'Adet',
+          deger: rndPeriod(2336, 'et03_suresi_dolan', 1200).toLocaleString('tr-TR'),
+          sayi: rndPeriod(2336, 'et03_suresi_dolan', 1200),
+          aciklama: 'Atama geçerlilik süresi dolan eğitim sayısı',
+        },
+
+        // 04 Ön Test Son Test
+        {
+          id: 'et_04_01',
+          rowType: 'gm',
+          kod: 'ET-04.01',
+          bolumKodu: '04',
+          altBaslik: '04 Ön Test Son Test',
+          gosterge: 'Ön test uygulanan eğitim',
+          birim: 'Adet',
+          deger: '21',
+          sayi: 21,
+          aciklama: 'Eğitim başlangıcında ön test ölçümü uygulanan eğitim sayısı',
+        },
+        {
+          id: 'et_04_02',
+          rowType: 'gm',
+          kod: 'ET-04.02',
+          bolumKodu: '04',
+          altBaslik: '04 Ön Test Son Test',
+          gosterge: 'Son test uygulanan eğitim',
+          birim: 'Adet',
+          deger: '21',
+          sayi: 21,
+          aciklama: 'Eğitim sonunda son test ölçümü uygulanan eğitim sayısı',
+        },
+        {
+          id: 'et_04_03',
+          rowType: 'gm',
+          kod: 'ET-04.03',
+          bolumKodu: '04',
+          altBaslik: '04 Ön Test Son Test',
+          gosterge: 'Ön teste katılan',
+          birim: 'Kişi',
+          deger: rndPeriod(1709, 'et04_on_katilan', 1100).toLocaleString('tr-TR'),
+          sayi: rndPeriod(1709, 'et04_on_katilan', 1100),
+          aciklama: 'Ön test değerlendirmesine katılım sağlayan kişi sayısı',
+        },
+        {
+          id: 'et_04_04',
+          rowType: 'gm',
+          kod: 'ET-04.04',
+          bolumKodu: '04',
+          altBaslik: '04 Ön Test Son Test',
+          gosterge: 'Son teste katılan',
+          birim: 'Kişi',
+          deger: rndPeriod(1650, 'et04_son_katilan', 1050).toLocaleString('tr-TR'),
+          sayi: rndPeriod(1650, 'et04_son_katilan', 1050),
+          aciklama: 'Son test değerlendirmesine katılım sağlayan kişi sayısı',
+        },
+        {
+          id: 'et_04_05',
+          rowType: 'gm',
+          kod: 'ET-04.05',
+          bolumKodu: '04',
+          altBaslik: '04 Ön Test Son Test',
+          gosterge: 'Ön test tamamlama oranı',
+          birim: '%',
+          deger: '%74,0',
+          sayi: 74.0,
+          aciklama: 'Ön test oturumunu eksiksiz tamamlayan katılımcı oranı',
+        },
+        {
+          id: 'et_04_06',
+          rowType: 'gm',
+          kod: 'ET-04.06',
+          bolumKodu: '04',
+          altBaslik: '04 Ön Test Son Test',
+          gosterge: 'Son test tamamlama oranı',
+          birim: '%',
+          deger: '%75,0',
+          sayi: 75.0,
+          aciklama: 'Son test oturumunu eksiksiz tamamlayan katılımcı oranı',
+        },
+        {
+          id: 'et_04_07',
+          rowType: 'gm',
+          kod: 'ET-04.07',
+          bolumKodu: '04',
+          altBaslik: '04 Ön Test Son Test',
+          gosterge: 'Ön test ortalama puanı',
+          birim: 'Puan',
+          deger: '79,11%',
+          sayi: 79.11,
+          aciklama: 'Eğitim öncesi katılımcıların aldığı ortalama ön test puanı',
+        },
+        {
+          id: 'et_04_08',
+          rowType: 'gm',
+          kod: 'ET-04.08',
+          bolumKodu: '04',
+          altBaslik: '04 Ön Test Son Test',
+          gosterge: 'Son test ortalama puanı',
+          birim: 'Puan',
+          deger: '92,13%',
+          sayi: 92.13,
+          aciklama: 'Eğitim sonrası katılımcıların aldığı ortalama son test puanı',
+        },
+        {
+          id: 'et_04_09',
+          rowType: 'gm',
+          kod: 'ET-04.09',
+          bolumKodu: '04',
+          altBaslik: '04 Ön Test Son Test',
+          gosterge: 'Ön test son test puan farkı',
+          birim: 'Puan',
+          deger: '+13,02',
+          sayi: 13.02,
+          aciklama: 'Eğitim süreci sonunda elde edilen ortalama başarı artışı (+13,02 puan)',
+        },
+
+        // 05 Sınav ve Başarı
+        {
+          id: 'et_05_01',
+          rowType: 'gm',
+          kod: 'ET-05.01',
+          bolumKodu: '05',
+          altBaslik: '05 Sınav ve Başarı',
+          gosterge: 'Sınav uygulanan eğitim',
+          birim: 'Adet',
+          deger: '20',
+          sayi: 20,
+          aciklama: 'Değerlendirme sınavı gerçekleştirilen toplam eğitim modülü',
+        },
+        {
+          id: 'et_05_02',
+          rowType: 'gm',
+          kod: 'ET-05.02',
+          bolumKodu: '05',
+          altBaslik: '05 Sınav ve Başarı',
+          gosterge: 'Sınava giren kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(1290, 'et05_sinava_giren', 800).toLocaleString('tr-TR'),
+          sayi: rndPeriod(1290, 'et05_sinava_giren', 800),
+          aciklama: 'Sınav oturumlarına katılım sağlayan tekil kişi sayısı',
+        },
+        {
+          id: 'et_05_03',
+          rowType: 'gm',
+          kod: 'ET-05.03',
+          bolumKodu: '05',
+          altBaslik: '05 Sınav ve Başarı',
+          gosterge: 'Sınav katılım sayısı',
+          birim: 'Adet',
+          deger: rndPeriod(1690, 'et05_katilim_sayisi', 1000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(1690, 'et05_katilim_sayisi', 1000),
+          aciklama: 'Gerçekleştirilen toplam sınav deneme/oturum adedi',
+        },
+        {
+          id: 'et_05_04',
+          rowType: 'gm',
+          kod: 'ET-05.04',
+          bolumKodu: '05',
+          altBaslik: '05 Sınav ve Başarı',
+          gosterge: 'Sınav ortalama puanı',
+          birim: 'Puan',
+          deger: '86,39%',
+          sayi: 86.39,
+          aciklama: 'Tüm sınav katılımcılarının genel ortalama başarı puanı',
+        },
+        {
+          id: 'et_05_05',
+          rowType: 'gm',
+          kod: 'ET-05.05',
+          bolumKodu: '05',
+          altBaslik: '05 Sınav ve Başarı',
+          gosterge: 'Sınav tamamlama oranı',
+          birim: '%',
+          deger: '%90,0',
+          sayi: 90.0,
+          aciklama: 'Sınavı başarıyla tamamlayan kullanıcıların katılanlara oranı',
+        },
+        {
+          id: 'et_05_06',
+          rowType: 'gm',
+          kod: 'ET-05.06',
+          bolumKodu: '05',
+          altBaslik: '05 Sınav ve Başarı',
+          gosterge: 'Sınav başarı oranı',
+          birim: '%',
+          deger: '%88,5',
+          sayi: 88.5,
+          aciklama: 'Geçme notunu aşarak sınavı geçen katılımcı yüzdesi',
+        },
+
+        // 06 Anket ve Değerlendirme
+        {
+          id: 'et_06_01',
+          rowType: 'gm',
+          kod: 'ET-06.01',
+          bolumKodu: '06',
+          altBaslik: '06 Anket ve Değerlendirme',
+          gosterge: 'Yayınlanan anket',
+          birim: 'Adet',
+          deger: '21',
+          sayi: 21,
+          aciklama: 'Platformda aktif olarak yayına alınan değerlendirme anketi sayısı',
+        },
+        {
+          id: 'et_06_02',
+          rowType: 'gm',
+          kod: 'ET-06.02',
+          bolumKodu: '06',
+          altBaslik: '06 Anket ve Değerlendirme',
+          gosterge: 'Anket tanımlanan eğitim',
+          birim: 'Adet',
+          deger: '21',
+          sayi: 21,
+          aciklama: 'Sonu anketi ile ilişkilendirilen eğitim modülü sayısı',
+        },
+        {
+          id: 'et_06_03',
+          rowType: 'gm',
+          kod: 'ET-06.03',
+          bolumKodu: '06',
+          altBaslik: '06 Anket ve Değerlendirme',
+          gosterge: 'Ankete davet edilen',
+          birim: 'Kişi',
+          deger: rndPeriod(2010, 'et06_davet_edilen', 1300).toLocaleString('tr-TR'),
+          sayi: rndPeriod(2010, 'et06_davet_edilen', 1300),
+          aciklama: 'Değerlendirme anketine davet edilen toplam katılımcı sayısı',
+        },
+        {
+          id: 'et_06_04',
+          rowType: 'gm',
+          kod: 'ET-06.04',
+          bolumKodu: '06',
+          altBaslik: '06 Anket ve Değerlendirme',
+          gosterge: 'Anket tamamlayan',
+          birim: 'Kişi',
+          deger: rndPeriod(1659, 'et06_tamamlayan', 1000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(1659, 'et06_tamamlayan', 1000),
+          aciklama: 'Eğitim sonu memnuniyet anketini eksiksiz tamamlayan kişi sayısı',
+        },
+        {
+          id: 'et_06_05',
+          rowType: 'gm',
+          kod: 'ET-06.05',
+          bolumKodu: '06',
+          altBaslik: '06 Anket ve Değerlendirme',
+          gosterge: 'Anket katılım oranı',
+          birim: '%',
+          deger: '%83,0',
+          sayi: 83.0,
+          aciklama: 'Katılımcıların anket tamamlama katılım yüzdesi',
+        },
+        {
+          id: 'et_06_06',
+          rowType: 'gm',
+          kod: 'ET-06.06',
+          bolumKodu: '06',
+          altBaslik: '06 Anket ve Değerlendirme',
+          gosterge: 'Genel memnuniyet',
+          birim: 'Puan',
+          deger: '90,74%',
+          sayi: 90.74,
+          aciklama: 'Katılımcıların genel eğitim memnuniyet puanı',
+        },
+        {
+          id: 'et_06_07',
+          rowType: 'gm',
+          kod: 'ET-06.07',
+          bolumKodu: '06',
+          altBaslik: '06 Anket ve Değerlendirme',
+          gosterge: 'İçerik memnuniyeti',
+          birim: 'Puan',
+          deger: '91,07%',
+          sayi: 91.07,
+          aciklama: 'Eğitim materyali ve içerik kalitesine verilen memnuniyet puanı',
+        },
+
+        // 07 Belgelendirme
+        {
+          id: 'et_07_01',
+          rowType: 'gm',
+          kod: 'ET-07.01',
+          bolumKodu: '07',
+          altBaslik: '07 Belgelendirme',
+          gosterge: 'Belge tanımlanan eğitim',
+          birim: 'Adet',
+          deger: '4',
+          sayi: 4,
+          aciklama: 'Otomatik dijital sertifika/belge tanımlanmış eğitim modülü sayısı',
+        },
+        {
+          id: 'et_07_02',
+          rowType: 'gm',
+          kod: 'ET-07.02',
+          bolumKodu: '07',
+          altBaslik: '07 Belgelendirme',
+          gosterge: 'Belge hak eden kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(9620, 'et07_hak_eden', 6000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(9620, 'et07_hak_eden', 6000),
+          aciklama: 'Eğitimleri başarıyla tamamlayarak belge almaya hak kazanan tekil kişi',
+        },
+        {
+          id: 'et_07_03',
+          rowType: 'gm',
+          kod: 'ET-07.03',
+          bolumKodu: '07',
+          altBaslik: '07 Belgelendirme',
+          gosterge: 'Oluşturulan dijital belge',
+          birim: 'Adet',
+          deger: rndPeriod(9620, 'et07_olusturulan_belge', 6000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(9620, 'et07_olusturulan_belge', 6000),
+          aciklama: 'Sistem tarafından üretilen toplam dijital katılım/başarı belgesi adedi',
+        },
+        {
+          id: 'et_07_04',
+          rowType: 'gm',
+          kod: 'ET-07.04',
+          bolumKodu: '07',
+          altBaslik: '07 Belgelendirme',
+          gosterge: 'Belge indiren kullanıcı',
+          birim: 'Kişi',
+          deger: rndPeriod(8410, 'et07_indiren', 5000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(8410, 'et07_indiren', 5000),
+          aciklama: 'Sistemden belgesini PDF olarak indiren veya görüntüleyen tekil kişi',
+        },
+        {
+          id: 'et_07_05',
+          rowType: 'gm',
+          kod: 'ET-07.05',
+          bolumKodu: '07',
+          altBaslik: '07 Belgelendirme',
+          gosterge: 'Belge hak etme oranı',
+          birim: '%',
+          deger: '%87,4',
+          sayi: 87.4,
+          aciklama: 'Tamamlanan eğitimlerde belge hak etme yüzdesi',
+        },
+        {
+          id: 'et_07_06',
+          rowType: 'gm',
+          kod: 'ET-07.06',
+          bolumKodu: '07',
+          altBaslik: '07 Belgelendirme',
+          gosterge: 'Kurum bazlı belge - Diyanet İşleri Başkanlığı',
+          birim: 'Adet',
+          deger: rndPeriod(4211, 'et07_diyanet', 2500).toLocaleString('tr-TR'),
+          sayi: rndPeriod(4211, 'et07_diyanet', 2500),
+          aciklama: 'Diyanet İşleri Başkanlığı personeli için üretilen dijital belgeler',
+        },
+        {
+          id: 'et_07_07',
+          rowType: 'gm',
+          kod: 'ET-07.07',
+          bolumKodu: '07',
+          altBaslik: '07 Belgelendirme',
+          gosterge: 'Kurum bazlı belge - Münazara',
+          birim: 'Adet',
+          deger: rndPeriod(2407, 'et07_munazara', 1500).toLocaleString('tr-TR'),
+          sayi: rndPeriod(2407, 'et07_munazara', 1500),
+          aciklama: 'Münazara turnuvası ve eğitimi için oluşturulan belgeler',
+        },
+        {
+          id: 'et_07_08',
+          rowType: 'gm',
+          kod: 'ET-07.08',
+          bolumKodu: '07',
+          altBaslik: '07 Belgelendirme',
+          gosterge: 'Kurum bazlı belge - Sağlıklı Yaşam Savunucuları',
+          birim: 'Adet',
+          deger: '31',
+          sayi: 31,
+          aciklama: 'Sağlıklı Yaşam Savunucuları katılım belgeleri',
+        },
+        {
+          id: 'et_07_09',
+          rowType: 'gm',
+          kod: 'ET-07.09',
+          bolumKodu: '07',
+          altBaslik: '07 Belgelendirme',
+          gosterge: 'Kurum bazlı belge - Diğer Kurumlar',
+          birim: 'Adet',
+          deger: rndPeriod(2971, 'et07_diger', 1800).toLocaleString('tr-TR'),
+          sayi: rndPeriod(2971, 'et07_diger', 1800),
+          aciklama: 'Diğer kamu ve sivil toplum paydaş belgeleri',
+        },
+
+        // 08 Kurumsal Eğitim
+        {
+          id: 'et_08_01',
+          rowType: 'gm',
+          kod: 'ET-08.01',
+          bolumKodu: '08',
+          altBaslik: '08 Kurumsal Eğitim',
+          gosterge: 'Eğitim satın alan kurum',
+          birim: 'Kurum',
+          deger: '1',
+          sayi: 1,
+          aciklama: 'Ücretli veya sözleşmeli olarak eğitim satın alan kurum sayısı',
+        },
+        {
+          id: 'et_08_02',
+          rowType: 'gm',
+          kod: 'ET-08.02',
+          bolumKodu: '08',
+          altBaslik: '08 Kurumsal Eğitim',
+          gosterge: 'Eğitim demo olarak paylaşılan kurum',
+          birim: 'Kurum',
+          deger: '3',
+          sayi: 3,
+          aciklama: 'Platform test ve demo amaçlı paylaşılan kurum sayısı',
+        },
+        {
+          id: 'et_08_03',
+          rowType: 'gm',
+          kod: 'ET-08.03',
+          bolumKodu: '08',
+          altBaslik: '08 Kurumsal Eğitim',
+          gosterge: 'Ücretsiz eğitim tanımlanan kurum',
+          birim: 'Kurum',
+          deger: '8',
+          sayi: 8,
+          aciklama: 'Sosyal sorumluluk veya protokol kapsamında ücretsiz eğitim tanımlanan kurum',
+        },
+        {
+          id: 'et_08_04',
+          rowType: 'gm',
+          kod: 'ET-08.04',
+          bolumKodu: '08',
+          altBaslik: '08 Kurumsal Eğitim',
+          gosterge: 'Kurum bazlı kayıtlı kullanıcı',
+          birim: 'Kişi',
+          deger: '15',
+          sayi: 15,
+          aciklama: 'Kurumsal hesaplarda kayıtlı bulunan toplam personel/kullanıcı',
+        },
+        {
+          id: 'et_08_05',
+          rowType: 'gm',
+          kod: 'ET-08.05',
+          bolumKodu: '08',
+          altBaslik: '08 Kurumsal Eğitim',
+          gosterge: 'Kurum bazlı aktif kullanıcı',
+          birim: 'Kişi',
+          deger: '12',
+          sayi: 12,
+          aciklama: 'Kurumsal portallarda aktif işlem yapan kullanıcı sayısı',
+        },
+        {
+          id: 'et_08_06',
+          rowType: 'gm',
+          kod: 'ET-08.06',
+          bolumKodu: '08',
+          altBaslik: '08 Kurumsal Eğitim',
+          gosterge: 'Kurum bazlı tamamlama',
+          birim: 'Adet',
+          deger: '11',
+          sayi: 11,
+          aciklama: 'Kurumsal sınıflarda gerçekleştirilen toplam eğitim tamamlama adedi',
+        },
+        {
+          id: 'et_08_07',
+          rowType: 'gm',
+          kod: 'ET-08.07',
+          bolumKodu: '08',
+          altBaslik: '08 Kurumsal Eğitim',
+          gosterge: 'Kurum bazlı tamamlama oranı',
+          birim: '%',
+          deger: '%73,3',
+          sayi: 73.3,
+          aciklama: 'Kurumsal eğitimlerdeki ortalama tamamlama yüzdesi',
+        },
+        {
+          id: 'et_08_08',
+          rowType: 'gm',
+          kod: 'ET-08.08',
+          bolumKodu: '08',
+          altBaslik: '08 Kurumsal Eğitim',
+          gosterge: 'Kurum bazlı eğitim süresi',
+          birim: 'Saat',
+          deger: '18',
+          sayi: 18,
+          aciklama: 'Kurumsal katılımcıların toplam izleme/çalışma saati',
+        },
+        {
+          id: 'et_08_09',
+          rowType: 'gm',
+          kod: 'ET-08.09',
+          bolumKodu: '08',
+          altBaslik: '08 Kurumsal Eğitim',
+          gosterge: 'Kurum ataması - T.C. İçişleri Bakanlığı',
+          birim: 'Adet',
+          deger: rndPeriod(1840, 'et08_icisleri', 1100).toLocaleString('tr-TR'),
+          sayi: rndPeriod(1840, 'et08_icisleri', 1100),
+          aciklama: 'İçişleri Bakanlığı personeli LMS atama hacmi',
+        },
+        {
+          id: 'et_08_10',
+          rowType: 'gm',
+          kod: 'ET-08.10',
+          bolumKodu: '08',
+          altBaslik: '08 Kurumsal Eğitim',
+          gosterge: 'Kurum ataması - CBİKO Uzaktan Eğitim Kapısı',
+          birim: 'Adet',
+          deger: rndPeriod(14800, 'et08_cbiko', 9000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(14800, 'et08_cbiko', 9000),
+          aciklama: 'Cumhurbaşkanlığı İnsan Kaynakları Ofisi portal atama hacmi',
+        },
+
+        // 09 İçerik Kullanımı
+        {
+          id: 'et_09_01',
+          rowType: 'gm',
+          kod: 'ET-09.01',
+          bolumKodu: '09',
+          altBaslik: '09 İçerik Kullanımı',
+          gosterge: 'Video eğitim sayısı',
+          birim: 'Adet',
+          deger: '459',
+          sayi: 459,
+          aciklama: 'Platformda aktif bulunan video tabanlı eğitim modülü sayısı',
+        },
+        {
+          id: 'et_09_02',
+          rowType: 'gm',
+          kod: 'ET-09.02',
+          bolumKodu: '09',
+          altBaslik: '09 İçerik Kullanımı',
+          gosterge: 'SCORM eğitim sayısı',
+          birim: 'Adet',
+          deger: '193',
+          sayi: 193,
+          aciklama: 'SCORM paket formatında sunulan e-öğrenme modülü sayısı',
+        },
+        {
+          id: 'et_09_03',
+          rowType: 'gm',
+          kod: 'ET-09.03',
+          bolumKodu: '09',
+          altBaslik: '09 İçerik Kullanımı',
+          gosterge: 'Etkileşimli eğitim sayısı',
+          birim: 'Adet',
+          deger: '48',
+          sayi: 48,
+          aciklama: 'Etkileşimli simülasyon ve senaryo tabanlı eğitim modülü sayısı',
+        },
+        {
+          id: 'et_09_04',
+          rowType: 'gm',
+          kod: 'ET-09.04',
+          bolumKodu: '09',
+          altBaslik: '09 İçerik Kullanımı',
+          gosterge: 'İçerik açılma sayısı',
+          birim: 'Adet',
+          deger: rndPeriod(382410, 'et09_acilma', 240000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(382410, 'et09_acilma', 240000),
+          aciklama: 'Kullanıcılar tarafından içeriklerin toplam görüntülenme/açılma adedi',
+        },
+        {
+          id: 'et_09_05',
+          rowType: 'gm',
+          kod: 'ET-09.05',
+          bolumKodu: '09',
+          altBaslik: '09 İçerik Kullanımı',
+          gosterge: 'Video izlenme sayısı',
+          birim: 'Adet',
+          deger: rndPeriod(294180, 'et09_izlenme', 180000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(294180, 'et09_izlenme', 180000),
+          aciklama: 'Video içeriklerinin toplam oynatılma adedi',
+        },
+        {
+          id: 'et_09_06',
+          rowType: 'gm',
+          kod: 'ET-09.06',
+          bolumKodu: '09',
+          altBaslik: '09 İçerik Kullanımı',
+          gosterge: 'SCORM tamamlama oranı',
+          birim: '%',
+          deger: '%81,2',
+          sayi: 81.2,
+          aciklama: 'SCORM paketlerinde ortalama tamamlama yüzdesi',
+        },
+        {
+          id: 'et_09_07',
+          rowType: 'gm',
+          kod: 'ET-09.07',
+          bolumKodu: '09',
+          altBaslik: '09 İçerik Kullanımı',
+          gosterge: 'İçerik bazlı ilerleme',
+          birim: '%',
+          deger: '%72,5',
+          sayi: 72.5,
+          aciklama: 'Modül ve içerik bazında ortalama ilerleme durumu',
+        },
+        {
+          id: 'et_09_08',
+          rowType: 'gm',
+          kod: 'ET-09.08',
+          bolumKodu: '09',
+          altBaslik: '09 İçerik Kullanımı',
+          gosterge: 'En çok erişilen 1. Eğitim: Bağımlılıkları Anlamak',
+          birim: 'Erişim',
+          deger: rndPeriod(28450, 'et09_top1', 18000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(28450, 'et09_top1', 18000),
+          aciklama: 'En yüksek erişim alan temel bağımlılık farkındalık modülü',
+        },
+        {
+          id: 'et_09_09',
+          rowType: 'gm',
+          kod: 'ET-09.09',
+          bolumKodu: '09',
+          altBaslik: '09 İçerik Kullanımı',
+          gosterge: 'En çok erişilen 2. Eğitim: Gönüllü Oryantasyon Eğitimi',
+          birim: 'Erişim',
+          deger: rndPeriod(22180, 'et09_top2', 14000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(22180, 'et09_top2', 14000),
+          aciklama: 'Saha ve merkez gönüllüleri temel oryantasyon programı',
+        },
+        {
+          id: 'et_09_10',
+          rowType: 'gm',
+          kod: 'ET-09.10',
+          bolumKodu: '09',
+          altBaslik: '09 İçerik Kullanımı',
+          gosterge: 'En çok erişilen 3. Eğitim: Yeşilay Bağımlılık Önleme (TBM)',
+          birim: 'Erişim',
+          deger: rndPeriod(19840, 'et09_top3', 12000).toLocaleString('tr-TR'),
+          sayi: rndPeriod(19840, 'et09_top3', 12000),
+          aciklama: 'Türkiye Bağımlılıkla Mücadele genel eğitim modülü',
+        },
+
+        // 10 Sistem Performansı (From user screenshot)
+        {
+          id: 'et_10_01',
+          rowType: 'gm',
+          kod: 'ET-10.01',
+          bolumKodu: '10',
+          altBaslik: '10 Sistem Performansı',
+          gosterge: 'LMS erişilebilirlik oranı',
+          birim: '%',
+          deger: '%99,8',
+          sayi: 99.8,
+          aciklama: 'LMS sunucu ve altyapısının çalışma süresi (uptime) oranı',
+        },
+        {
+          id: 'et_10_02',
+          rowType: 'gm',
+          kod: 'ET-10.02',
+          bolumKodu: '10',
+          altBaslik: '10 Sistem Performansı',
+          gosterge: 'Planlı kesinti',
+          birim: 'Saat',
+          deger: '4',
+          sayi: 4,
+          aciklama: 'Bakım ve güncelleme amacıyla gerçekleştirilen planlı kesinti süresi',
+        },
+        {
+          id: 'et_10_03',
+          rowType: 'gm',
+          kod: 'ET-10.03',
+          bolumKodu: '10',
+          altBaslik: '10 Sistem Performansı',
+          gosterge: 'Plansız kesinti',
+          birim: 'Saat',
+          deger: '0,5',
+          sayi: 0.5,
+          aciklama: 'Arıza ve teknik aksaklık kaynaklı plansız kesinti süresi',
+        },
+        {
+          id: 'et_10_04',
+          rowType: 'gm',
+          kod: 'ET-10.04',
+          bolumKodu: '10',
+          altBaslik: '10 Sistem Performansı',
+          gosterge: 'Başarısız giriş',
+          birim: 'Adet',
+          deger: rndPeriod(1420, 'et10_basarisiz', 800).toLocaleString('tr-TR'),
+          sayi: rndPeriod(1420, 'et10_basarisiz', 800),
+          aciklama: 'Şifre hatası veya yetkisiz erişim denemesi kaynaklı başarısız oturum denemeleri',
+        },
+        {
+          id: 'et_10_05',
+          rowType: 'gm',
+          kod: 'ET-10.05',
+          bolumKodu: '10',
+          altBaslik: '10 Sistem Performansı',
+          gosterge: 'SCORM çalıştırma hatası',
+          birim: 'Adet',
+          deger: '12',
+          sayi: 12,
+          aciklama: 'SCORM paket yükleme veya oynatma esnasında alınan teknik hata sayısı',
+        },
+        {
+          id: 'et_10_06',
+          rowType: 'gm',
+          kod: 'ET-10.06',
+          bolumKodu: '10',
+          altBaslik: '10 Sistem Performansı',
+          gosterge: 'Tamamlama hatası',
+          birim: 'Adet',
+          deger: '8',
+          sayi: 8,
+          aciklama: 'Eğitim tamamlama verisinin LMS veritabanına işlenemediği hata adedi',
+        },
+        {
+          id: 'et_10_07',
+          rowType: 'gm',
+          kod: 'ET-10.07',
+          bolumKodu: '10',
+          altBaslik: '10 Sistem Performansı',
+          gosterge: 'SSO entegrasyon hatası',
+          birim: 'Adet',
+          deger: '15',
+          sayi: 15,
+          aciklama: 'Kurumsal tekli oturum açma (SSO) entegrasyonunda karşılaşılan hata sayısı',
+        },
+        {
+          id: 'et_10_08',
+          rowType: 'gm',
+          kod: 'ET-10.08',
+          bolumKodu: '10',
+          altBaslik: '10 Sistem Performansı',
+          gosterge: 'Ortalama yanıt süresi',
+          birim: 'Saniye',
+          deger: '0,38',
+          sayi: 0.38,
+          aciklama: 'LMS sayfa ve API isteklerinin ortalama sunucu yanıt süresi',
+        },
+
+        // 11 Geliştirilen Eğitim Sayısı (From user screenshot)
+        {
+          id: 'et_11_01',
+          rowType: 'gm',
+          kod: 'ET-11.01',
+          bolumKodu: '11',
+          altBaslik: '11 Geliştirilen Eğitim Sayısı',
+          gosterge: 'Yeni geliştirilen eğitim',
+          birim: 'Adet',
+          deger: '11',
+          sayi: 11,
+          aciklama: 'ISG + Ücretli eğitimler + Rise videolarından içerik geliştirilmesi',
+        },
+        {
+          id: 'et_11_02',
+          rowType: 'gm',
+          kod: 'ET-11.02',
+          bolumKodu: '11',
+          altBaslik: '11 Geliştirilen Eğitim Sayısı',
+          gosterge: 'Güncellenen eğitim',
+          birim: 'Adet',
+          deger: '1',
+          sayi: 1,
+          aciklama: 'Genel Bağımlılık',
+        },
+        {
+          id: 'et_11_03',
+          rowType: 'gm',
+          kod: 'ET-11.03',
+          bolumKodu: '11',
+          altBaslik: '11 Geliştirilen Eğitim Sayısı',
+          gosterge: 'Hazırlanan eğitim videosu',
+          birim: 'Adet',
+          deger: '5',
+          sayi: 5,
+          aciklama: 'Dönem içinde hazırlanan yeni eğitim videoları',
+        },
+        {
+          id: 'et_11_04',
+          rowType: 'gm',
+          kod: 'ET-11.04',
+          bolumKodu: '11',
+          altBaslik: '11 Geliştirilen Eğitim Sayısı',
+          gosterge: 'Üretilen video süresi',
+          birim: 'Dakika',
+          deger: '200',
+          sayi: 200,
+          aciklama: 'Hazırlanan eğitim videolarının toplam dakika süresi',
+        },
+        {
+          id: 'et_11_05',
+          rowType: 'gm',
+          kod: 'ET-11.05',
+          bolumKodu: '11',
+          altBaslik: '11 Geliştirilen Eğitim Sayısı',
+          gosterge: 'Hazırlanan SCORM paketi',
+          birim: 'Adet',
+          deger: '6',
+          sayi: 6,
+          aciklama: 'Üretilen SCORM / HTML5 e-öğrenme paketleri',
+        },
+        {
+          id: 'et_11_06',
+          rowType: 'gm',
+          kod: 'ET-11.06',
+          bolumKodu: '11',
+          altBaslik: '11 Geliştirilen Eğitim Sayısı',
+          gosterge: 'Hazırlanan etkileşimli içerik',
+          birim: 'Adet',
+          deger: '5',
+          sayi: 5,
+          aciklama: 'Geliştirilen etkileşimli modül ve materyaller',
+        },
+        {
+          id: 'et_11_07',
+          rowType: 'gm',
+          kod: 'ET-11.07',
+          bolumKodu: '11',
+          altBaslik: '11 Geliştirilen Eğitim Sayısı',
+          gosterge: 'Hazırlanan sınav / test',
+          birim: 'Adet',
+          deger: '5',
+          sayi: 5,
+          aciklama: 'Oluşturulan değerlendirme sınavı ve soru bankaları',
+        },
+        {
+          id: 'et_11_08',
+          rowType: 'gm',
+          kod: 'ET-11.08',
+          bolumKodu: '11',
+          altBaslik: '11 Geliştirilen Eğitim Sayısı',
+          gosterge: 'Hazırlanan anket',
+          birim: 'Adet',
+          deger: '5',
+          sayi: 5,
+          aciklama: 'Tasarlanan eğitim sonu memnuniyet ve geri bildirim anketleri',
+        },
+        {
+          id: 'et_11_09',
+          rowType: 'gm',
+          kod: 'ET-11.09',
+          bolumKodu: '11',
+          altBaslik: '11 Geliştirilen Eğitim Sayısı',
+          gosterge: 'Tamamlanan içerik projesi',
+          birim: 'Adet',
+          deger: '9',
+          sayi: 9,
+          aciklama: 'Başarıyla yayına alınan içerik geliştirme projesi',
+        },
+        {
+          id: 'et_11_10',
+          rowType: 'gm',
+          kod: 'ET-11.10',
+          bolumKodu: '11',
+          altBaslik: '11 Geliştirilen Eğitim Sayısı',
+          gosterge: 'Devam eden içerik projesi',
+          birim: 'Adet',
+          deger: '3',
+          sayi: 3,
+          aciklama: 'Geliştirme süreci devam eden aktif içerik projeleri',
+        },
+      ];
+
+      const etCategories = Array.from(new Set(etConsolidatedRows.map((r) => String(r.altBaslik))));
+      const groupBars = etCategories.map((cat) => {
+        const list = etConsolidatedRows.filter((r) => r.altBaslik === cat);
+        return {
+          label: cat.replace(/^[0-9]+\s*/, ''),
+          value: list.length,
+          sub: `${list.length} resmi gösterge kalemi`,
+        };
+      });
+
+      return {
+        rows: etConsolidatedRows,
+        kpis: [
+          {
+            label: 'Konsolide Alt Başlık',
+            value: '11 Kategori',
+            sub: `${etConsolidatedRows.length} gösterge kalemi tek raporda`,
+            tone: 'emerald',
+          },
+          {
+            label: 'Toplam Kayıtlı Kullanıcı',
+            value: rndPeriod(142481, 'kpi_kayitli', 100000).toLocaleString('tr-TR'),
+            sub: `${rndPeriod(104859, 'kpi_aktif', 70000).toLocaleString('tr-TR')} aktif tekil kişi (%73,6)`,
+          },
+          {
+            label: 'Toplam Eğitim Ataması',
+            value: rndPeriod(735189, 'kpi_atama', 450000).toLocaleString('tr-TR'),
+            sub: `${rndPeriod(547567, 'kpi_tamam', 350000).toLocaleString('tr-TR')} tamamlama (%74,0)`,
+          },
+          {
+            label: 'Geliştirilen / Yayınlanan',
+            value: '11 Yeni Eğitim',
+            sub: '200 dk video · 6 SCORM · 9 tamamlanan proje',
+          },
+        ],
+        groupChartTitle: 'Eğitim Teknolojileri Alt Kategorilerine Göre Gösterge Dağılımı',
+        groupBars,
+        topChartTitle: 'En Yüksek Hacimli Eğitim Teknolojileri Göstergeleri',
+        topMetricKey: 'sayi',
+        topLabelKey: 'gosterge',
+        secondarySectionTitle: 'Eğitim Teknolojileri 11 Modül Yönetici Özeti',
+        secondaryHighlights: [
+          { label: '01 Kullanıcı & Erişim', value: '142.481 Kayıtlı', detail: '104.859 aktif tekil kullanıcı (%73,6)', pct: 92, barBg: 'bg-emerald-600' },
+          { label: '02 Atama & Erişim', value: '735.189 Atama', detail: '2.416 toplam, 110 aktif eğitim', pct: 88, barBg: 'bg-blue-600' },
+          { label: '03 Tamamlama & İlerleme', value: '547.567 Tamamlama', detail: '%74,0 tamamlama oranı · 45.315 kişi', pct: 74, barBg: 'bg-teal-600' },
+          { label: '04 Ön Test Son Test', value: '+13,02 Puan', detail: '79,11% → 92,13% başarı artışı', pct: 92, barBg: 'bg-indigo-600' },
+          { label: '05 Sınav ve Başarı', value: '%90,0 Tamamlama', detail: '1.290 kullanıcı · 86,39% ortalama puan', pct: 90, barBg: 'bg-purple-600' },
+          { label: '06 Anket & Değerlendirme', value: '%90,7 Memnuniyet', detail: '1.659 anket tamamlayan (%83 katılım)', pct: 91, barBg: 'bg-amber-600' },
+          { label: '07 Belgelendirme', value: '9.620 Belge', detail: 'Diyanet (4.211), Münazara (2.407)', pct: 85, barBg: 'bg-rose-600' },
+          { label: '08 Kurumsal Eğitim', value: '12 Kurum Atama', detail: '1 satın alan, 3 demo, 8 ücretsiz kurum', pct: 70, barBg: 'bg-sky-600' },
+          { label: '09 İçerik Kullanımı', value: '459 Video / 193 SCORM', detail: '382.410 içerik açılma hacmi', pct: 84, barBg: 'bg-violet-600' },
+          { label: '10 Sistem Performansı', value: '%99,8 Uptime', detail: 'Kesintisiz altyapı · 0,38 sn yanıt', pct: 99, barBg: 'bg-emerald-500' },
+          { label: '11 Geliştirilen Eğitim', value: '11 Yeni Eğitim', detail: '5 video (200 dk) · 6 SCORM · 9 proje', pct: 95, barBg: 'bg-cyan-600' },
+        ],
+      };
+    }
+
     const rawCourses = [
-      { kod: 'KRM-01', kurum: 'İş Yerinde Bağımlılıkla Mücadele & Yeşilay Dostu Kurum', kategori: 'Kurumsal Eğitimler', basvuru: 16840, tamamlanan: 14200 },
-      { kod: 'KRM-02', kurum: 'Yöneticiler İçin Çalışan Destek ve Kriz Müdahale', kategori: 'Kurumsal Eğitimler', basvuru: 4520, tamamlanan: 3800 },
-      { kod: 'BRY-01', kurum: 'Sağlıklı ve Bağımsız Yaşam Farkındalık Programı', kategori: 'Bireysel Eğitimler', basvuru: 28450, tamamlanan: 23900 },
-      { kod: 'BRY-02', kurum: 'Dijital Denge ve Ekran Yönetimi Becerileri', kategori: 'Bireysel Eğitimler', basvuru: 19620, tamamlanan: 16480 },
-      { kod: 'UZM-01', kurum: 'TBM Formatörlük ve Uygulayıcı Yetkinlik Programı', kategori: 'Uzmanlık Eğitimleri', basvuru: 9420, tamamlanan: 8560 },
-      { kod: 'UZM-02', kurum: 'YEDAM Klinik Görüşme ve Motivasyonel Teknikler', kategori: 'Uzmanlık Eğitimleri', basvuru: 3180, tamamlanan: 2940 },
+      { kod: 'BYE-01', kurum: 'Bağımsız Yaşam Eğitimleri: İş Yeri & Saha Önleme Programı', kategori: 'Bağımsız Yaşam Eğitimleri', basvuru: 16840, tamamlanan: 14200 },
+      { kod: 'BYE-02', kurum: 'Yöneticiler İçin Çalışan Destek ve Kriz Müdahale', kategori: 'Bağımsız Yaşam Eğitimleri', basvuru: 4520, tamamlanan: 3800 },
+      { kod: 'BRY-01', kurum: 'Sağlıklı ve Bağımsız Yaşam Bireysel Farkındalık Programı', kategori: 'Bireysel Eğitimler', basvuru: 28450, tamamlanan: 23900 },
+      { kod: 'ASN-01', kurum: 'Asenkron Eğitimler: Sigarasız Yaşam & Dijital Denge LMS Modülleri', kategori: 'Asenkron Eğitimler', basvuru: 19620, tamamlanan: 16480 },
+      { kod: 'SRT-01', kurum: 'Sertifika Programları: Klinik Bağımlılık Danışmanlığı (1–64 Saat)', kategori: 'Sertifika Programları', basvuru: 9420, tamamlanan: 8560 },
+      { kod: 'SRT-02', kurum: 'SEM Ortaklıklı TBM Uygulayıcı Sertifikasyonu', kategori: 'Sertifika Programları', basvuru: 3180, tamamlanan: 2940 },
       { kod: 'AIL-01', kurum: 'Aile Akademisi: Ergenlikte İletişim ve Koruyucu Ebeveynlik', kategori: 'Aile Akademisi', basvuru: 22300, tamamlanan: 18750 },
-      { kod: 'WBN-01', kurum: 'Canlı Akademi Webinar Serisi (Teknoloji, Tütün, Kumar)', kategori: 'Webinarlar', basvuru: 34200, tamamlanan: 29800 },
+      { kod: 'WBN-01', kurum: 'Canlı Akademi Webinar Serisi (Tek & Çoklu Eğitmen)', kategori: 'Webinarlar', basvuru: 34200, tamamlanan: 29800 },
       { kod: 'ETK-01', kurum: 'LMS Dijital Öğrenme & Etkileşimli Mikro-Modüller', kategori: 'Eğitim Teknolojileri', basvuru: 41600, tamamlanan: 36100 },
     ];
 
@@ -1068,12 +2309,8 @@ export function buildReportDataset(params: {
         topChartTitle: `${districtFilter} İlçesi Operasyon Grupları`,
         topMetricKey: 'gonulluSayisi',
         topLabelKey: 'kurum',
-        secondarySectionTitle: `${districtFilter} İlçe Gönüllü Rozet Dağılımı`,
-        secondaryHighlights: [
-          { label: 'Altın Hilal', value: Math.max(4, Math.round(totalGon * 0.14)).toLocaleString('tr-TR'), detail: '100+ saat saha liderleri', pct: 14, barBg: 'bg-amber-500' },
-          { label: 'Gümüş Hilal', value: Math.max(10, Math.round(totalGon * 0.34)).toLocaleString('tr-TR'), detail: '40–99 saat aktif gönüllü', pct: 34, barBg: 'bg-slate-500' },
-          { label: 'Bronz Hilal', value: Math.max(18, Math.round(totalGon * 0.52)).toLocaleString('tr-TR'), detail: 'Oryantasyon tamamlandı', pct: 52, barBg: 'bg-emerald-600' },
-        ],
+        secondarySectionTitle: '',
+        secondaryHighlights: [],
       };
     }
 
@@ -1151,13 +2388,8 @@ export function buildReportDataset(params: {
         topChartTitle: `${selectedProvince.name} — En Yüksek Gönüllülü İlçeler`,
         topMetricKey: 'gonulluSayisi',
         topLabelKey: 'ilce',
-        secondarySectionTitle: `${selectedProvince.name} Gönüllü Rozet & Oryantasyon Özeti`,
-        secondaryHighlights: [
-          { label: 'Altın Hilal Gönüllü', value: Math.round(totalGon * 0.14).toLocaleString('tr-TR'), detail: '100+ saat saha deneyimi', pct: 14, barBg: 'bg-amber-500' },
-          { label: 'Gümüş Hilal Gönüllü', value: Math.round(totalGon * 0.34).toLocaleString('tr-TR'), detail: '40–99 saat saha deneyimi', pct: 34, barBg: 'bg-slate-500' },
-          { label: 'Bronz Hilal & Yeni', value: Math.round(totalGon * 0.52).toLocaleString('tr-TR'), detail: 'Temel oryantasyon tamamlandı', pct: 52, barBg: 'bg-emerald-600' },
-          { label: 'Aktiflik Oranı', value: `%${((totalAktif / Math.max(1, totalGon)) * 100).toFixed(1)}`, detail: `${totalAktif.toLocaleString('tr-TR')} aktif saha gönüllüsü`, pct: Math.round((totalAktif / Math.max(1, totalGon)) * 100), barBg: 'bg-teal-600' },
-        ],
+        secondarySectionTitle: '',
+        secondaryHighlights: [],
       };
     }
 
@@ -1232,13 +2464,8 @@ export function buildReportDataset(params: {
       topChartTitle: 'Gönüllü Sayısına Göre İlk 10 İl Operasyonu',
       topMetricKey: 'gonulluSayisi',
       topLabelKey: 'kurum',
-      secondarySectionTitle: 'Gönüllü Rozet & Oryantasyon Kırılımı',
-      secondaryHighlights: [
-        { label: 'Altın Hilal Gönüllüler', value: Math.round(totalGonullu * 0.14).toLocaleString('tr-TR'), detail: '100+ saat saha deneyimi', pct: 18, barBg: 'bg-amber-500' },
-        { label: 'Gümüş Hilal Gönüllüler', value: Math.round(totalGonullu * 0.34).toLocaleString('tr-TR'), detail: '40–99 saat saha deneyimi', pct: 34, barBg: 'bg-slate-500' },
-        { label: 'Bronz Hilal & Yeni Kayıt', value: Math.round(totalGonullu * 0.52).toLocaleString('tr-TR'), detail: 'Temel oryantasyon tamamlandı', pct: 48, barBg: 'bg-emerald-600' },
-        { label: 'Oryantasyon Tamamlama', value: `%${rnd(89, 'ory', 78)}`, detail: 'Aktif CRM onay oranı', pct: 89, barBg: 'bg-teal-600' },
-      ],
+      secondarySectionTitle: '',
+      secondaryHighlights: [],
     };
   }
 
@@ -1415,26 +2642,16 @@ export function buildReportDataset(params: {
 
     // SUB-REPORT 9C: AKTİF İNŞAİ PROJELER RAPORU
     if (subReport === 'insai_projeler') {
-      const rawProjects = [
-        { kod: 'INS-2026-01', kurum: 'Sepetçiler Kasrı Tarihi Yapı Restorasyon & Aydınlatma', kategori: 'Restorasyon & Elektrik', lokasyon: 'İstanbul / Fatih', butce: 24.5, ilerleme: 92, durum: 'Devam Ediyor' },
-        { kod: 'INS-2026-02', kurum: 'İstanbul Fatih & İzmir Bornova Yeni YEDAM Kurulumu', kategori: 'Tadilat & Klinik Kurulum', lokasyon: 'İstanbul & İzmir', butce: 18.2, ilerleme: 78, durum: 'Devam Ediyor' },
-        { kod: 'INS-2026-03', kurum: 'Osmaniye Aslantaş Kampı Yeni Bungalov Etabı (24 Ünite)', kategori: 'Yeni Yapı & Konaklama', lokasyon: 'Osmaniye / Kadirli', butce: 36.8, ilerleme: 68, durum: 'Şantiye Aktif' },
-        { kod: 'INS-2026-04', kurum: 'Bursa & Düzce REHAB Çatı GES Enerji Yatırımı', kategori: 'Enerji & Altyapı', lokasyon: 'Bursa & Düzce', butce: 14.6, ilerleme: 54, durum: 'Montaj Aşamasında' },
-        { kod: 'INS-2026-05', kurum: 'Gaziantep Güneydoğu Bölge REHAB Rehabilitasyon Merkezi', kategori: 'Yeni Sağlık Tesisi', lokasyon: 'Gaziantep / Şahinbey', butce: 82.0, ilerleme: 61, durum: 'Kaba İnşaat Bitti' },
-        { kod: 'INS-2026-06', kurum: 'Ankara Bölge Eğitim Kampüsü & Spor Salonu', kategori: 'Eğitim & Spor Kompleksi', lokasyon: 'Ankara / Gölbaşı', butce: 58.4, ilerleme: 42, durum: 'Devam Ediyor' },
-        { kod: 'INS-2026-07', kurum: 'REHAB & Gençlik Merkezleri Yangın Sprinkler Revizyonu', kategori: 'Mekanik & Güvenlik', lokasyon: '12 İl · Çoklu Tesis', butce: 9.8, ilerleme: 85, durum: 'Devam Ediyor' },
-      ];
-
-      const rows: GenericReportRow[] = rawProjects.map((p) => ({
+      const rows: GenericReportRow[] = TADILAT_KURULUM_PROJELERI.map((p) => ({
         id: p.kod,
         rowType: 'gm',
         kod: p.kod,
-        kurum: p.kurum,
+        kurum: p.ad,
         kategori: p.kategori,
         lokasyon: p.lokasyon,
-        butceMilyon: Number((rnd(Math.round(p.butce * 10), `insb_${p.kod}`, 50) / 10).toFixed(1)),
+        butceMilyon: Number((rnd(Math.round(p.butceM * 10), `insb_${p.kod}`, 50) / 10).toFixed(1)),
         ilerleme: Math.min(100, rnd(p.ilerleme, `insp_${p.kod}`, 25)),
-        durum: p.durum,
+        durum: `${p.asama} (${p.durum})`,
       }));
 
       const totalBudget = rows.reduce((s, r) => s + Number(r.butceMilyon || 0), 0);
@@ -1480,7 +2697,7 @@ export function buildReportDataset(params: {
         secondaryHighlights: [
           { label: 'Yeni Sağlık & Kamp Tesisi', value: '177,2 M ₺', detail: 'Gaziantep REHAB, Ankara Kampüs, Osmaniye', pct: 72, barBg: 'bg-emerald-600' },
           { label: 'Restorasyon & YEDAM Kurulum', value: '42,7 M ₺', detail: 'Sepetçiler Kasrı & yeni klinikler', pct: 85, barBg: 'bg-sky-600' },
-          { label: 'GES & Enerji Verimliliği', value: '14,6 M ₺', detail: 'Bursa & Düzce yenilenebilir enerji', pct: 54, barBg: 'bg-amber-500' },
+          { label: 'GES & Enerji Verimliliği', value: '14,6 M ₺', detail: 'Bursa & Kayseri REHAB yenilenebilir enerji', pct: 54, barBg: 'bg-amber-500' },
           { label: 'Yangın & Mekanik Güvenlik', value: '9,8 M ₺', detail: '12 ilde İSG uyumluluk revizyonu', pct: 85, barBg: 'bg-violet-600' },
         ],
       };
@@ -1494,7 +2711,8 @@ export function buildReportDataset(params: {
         { kod: 'TSN-DZC-01', kurum: 'Düzce Yaylagöl Gençlik & Doğa Kampüsü', kategori: 'Kamu Tahsisi (49 Yıl)', lokasyon: 'Düzce / Gölyaka', alan: 12400, bakim: 96, durum: 'Aktif · Kamp' },
         { kod: 'TSN-OSM-01', kurum: 'Osmaniye Aslantaş Gençlik & Bungalov Kampı', kategori: 'Kamu Tahsisi (49 Yıl)', lokasyon: 'Osmaniye / Kadirli', alan: 9800, bakim: 94, durum: 'Aktif · Kamp' },
         { kod: 'TSN-BRS-01', kurum: 'Bursa Yeşilay Rehabilitasyon Merkezi (REHAB)', kategori: 'Vakıf Mülkiyeti', lokasyon: 'Bursa / Nilüfer', alan: 5400, bakim: 97, durum: 'Aktif · Klinik' },
-        { kod: 'TSN-DZC-02', kurum: 'Düzce Yeşilay Rehabilitasyon Merkezi (REHAB)', kategori: 'Vakıf Mülkiyeti', lokasyon: 'Düzce / Merkez', alan: 4950, bakim: 95, durum: 'Aktif · Klinik' },
+        { kod: 'TSN-KYS-01', kurum: 'Kayseri Yeşilay Rehabilitasyon Merkezi (REHAB)', kategori: 'Vakıf Mülkiyeti', lokasyon: 'Kayseri / İncesu', alan: 5100, bakim: 96, durum: 'Aktif · Klinik' },
+        { kod: 'TSN-DYB-01', kurum: 'Diyarbakır Yeşilay Rehabilitasyon Merkezi (REHAB)', kategori: 'Vakıf Mülkiyeti', lokasyon: 'Diyarbakır / Sur', alan: 4950, bakim: 95, durum: 'Aktif · Klinik' },
         { kod: 'TSN-ANK-01', kurum: 'Ankara Bölge Koordinasyon & Lojistik Binası', kategori: 'Vakıf Mülkiyeti', lokasyon: 'Ankara / Yenimahalle', alan: 2850, bakim: 93, durum: 'Aktif · Bölge' },
         { kod: 'TSN-IZM-01', kurum: 'İzmir Ege Bölge Hizmet & Gençlik Binası', kategori: 'Kiralık (Uzun Dönem)', lokasyon: 'İzmir / Konak', alan: 1920, bakim: 91, durum: 'Aktif · Şube' },
         { kod: 'TSN-IST-03', kurum: 'Yeşilay Teknoloji & İştirakler Ar-Ge Ofisi', kategori: 'Kiralık (Teknopark)', lokasyon: 'İstanbul / Ümraniye', alan: 2400, bakim: 99, durum: 'Aktif · İştirak' },
@@ -2371,23 +3589,26 @@ export function buildReportDataset(params: {
   const rows: GenericReportRow[] = filteredProvinces.map((prov) => {
     const y = getYedamStatsForProvince(prov, period);
     const g = getGencYesilayForProvince(prov.id);
-    const totalUnits =
-      prov.subeCount +
-      prov.yedamCount +
-      prov.rehapCount +
-      prov.genclikCount +
-      (prov.kampCount || 0) +
-      prov.tasinmazCount;
+    const distCount = (PROVINCE_DISTRICTS_MAP[prov.id] || ['Merkez']).length;
+    const isDistrictMode = districtFilter !== 'all' && selectedProvince?.id === prov.id;
+
+    const subeCount = isDistrictMode ? 1 : prov.subeCount;
+    const yedamCount = isDistrictMode ? (prov.yedamCount > 0 ? 1 : 0) : prov.yedamCount;
+    const rehapCount = isDistrictMode ? (prov.rehapCount > 0 ? 1 : 0) : prov.rehapCount;
+    const genclikCount = isDistrictMode ? (prov.genclikCount > 0 ? 1 : 0) : prov.genclikCount;
+    const kampCount = isDistrictMode ? ((prov.kampCount || 0) > 0 ? 1 : 0) : (prov.kampCount || 0);
+    const tasinmazCount = isDistrictMode ? Math.max(1, Math.round(prov.tasinmazCount / distCount)) : prov.tasinmazCount;
+    const totalUnits = subeCount + yedamCount + rehapCount + genclikCount + kampCount + tasinmazCount;
     const ilkKezPct =
       y.toplamDanisan > 0 ? Number(((y.ilkKezBasvuran / y.toplamDanisan) * 100).toFixed(1)) : 0;
 
     // Derived realistic property & branch figures
-    const mulkiyetCount = Math.round(prov.tasinmazCount * 0.42);
-    const tahsisCount = Math.round(prov.tasinmazCount * 0.36);
-    const kiralikCount = Math.max(0, prov.tasinmazCount - mulkiyetCount - tahsisCount);
-    const kapaliAlanM2 = prov.tasinmazCount * rnd(310 + (prov.plate % 7) * 35, `m2_${prov.id}`, 180);
-    const aktifGonullu = rnd(prov.subeCount * 680 + g.aktifGenc, `gn_${prov.id}`, 180);
-    const yillikEtkinlik = rndPeriod(prov.subeCount * 42 + 12, `et_${prov.id}`, 4);
+    const mulkiyetCount = Math.round(tasinmazCount * 0.42);
+    const tahsisCount = Math.round(tasinmazCount * 0.36);
+    const kiralikCount = Math.max(0, tasinmazCount - mulkiyetCount - tahsisCount);
+    const kapaliAlanM2 = tasinmazCount * rnd(310 + (prov.plate % 7) * 35, `m2_${prov.id}`, 180);
+    const aktifGonullu = isDistrictMode ? Math.round(rnd(prov.subeCount * 680 + g.aktifGenc, `gn_${prov.id}`, 180) / distCount) : rnd(prov.subeCount * 680 + g.aktifGenc, `gn_${prov.id}`, 180);
+    const yillikEtkinlik = isDistrictMode ? Math.round(rndPeriod(prov.subeCount * 42 + 12, `et_${prov.id}`, 4) / distCount) : rndPeriod(prov.subeCount * 42 + 12, `et_${prov.id}`, 4);
 
     return {
       id: prov.id,
@@ -2452,9 +3673,17 @@ export function buildReportDataset(params: {
     };
   }).sort((a, b) => (b.pct || 0) - (a.pct || 0));
 
-  // Helper to compute regional bars
-  const buildRegionBars = (getter: (p: ProvinceData) => number) =>
-    TURKEY_REGIONS.map((reg) => {
+  // Helper to compute regional or district bars
+  const buildRegionBars = (getter: (p: ProvinceData) => number) => {
+    if (selectedProvince) {
+      const dists = PROVINCE_DISTRICTS_MAP[selectedProvince.id] || ['Merkez'];
+      return dists.slice(0, 8).map((d, idx) => ({
+        label: d,
+        value: Math.max(5, Math.round(getter(selectedProvince) / dists.length * (0.65 + (idx % 3) * 0.15))),
+        sub: `${selectedProvince.name} · İlçe payı`,
+      }));
+    }
+    return TURKEY_REGIONS.map((reg) => {
       const list = provinces.filter((p) => p.region === reg);
       return {
         label: reg,
@@ -2462,6 +3691,7 @@ export function buildReportDataset(params: {
         sub: `${list.length} il`,
       };
     }).sort((a, b) => b.value - a.value);
+  };
 
   if (scope === 'yedam') {
     return {
@@ -2822,6 +4052,129 @@ export function buildReportDataset(params: {
         { label: 'Kiralık Hizmet Binası', value: totalKiralik.toLocaleString('tr-TR'), detail: 'Merkezi lokasyon YEDAM/Şube', pct: 22, barBg: 'bg-amber-500' },
         { label: 'Aktif Kullanım Oranı', value: `%${rnd(96, 'tkul', 89)}`, detail: 'Bakımlı ve faal taşınmazlar', pct: 96, barBg: 'bg-teal-600' },
       ],
+    };
+  }
+
+  if (scope === 'malzeme_harcama') {
+    const rawMalzemeItems = [
+      // Şube Malzemeleri
+      { kod: 'MLZ-01', merkezTuru: 'Şube', merkezAdi: 'İstanbul Şubesi', ilAdi: 'İstanbul', kategori: 'Gıda', malzemeAdi: 'Kuru Gıda & İçecek Paketi', birim: 'Koli', miktar: 120, birimFiyat: 850 },
+      { kod: 'MLZ-02', merkezTuru: 'Şube', merkezAdi: 'Ankara Şubesi', ilAdi: 'Ankara', kategori: 'Kırtasiye', malzemeAdi: 'Ofis Kağıdı A4 & Dosya', birim: 'Paket', miktar: 250, birimFiyat: 140 },
+      { kod: 'MLZ-03', merkezTuru: 'Şube', merkezAdi: 'İzmir Şubesi', ilAdi: 'İzmir', kategori: 'Temizlik', malzemeAdi: 'Yüzey Temizleyici & Dezenfektan', birim: 'Litre', miktar: 180, birimFiyat: 95 },
+      
+      // YEDAM Malzemeleri
+      { kod: 'MLZ-04', merkezTuru: 'YEDAM', merkezAdi: 'Kadıköy YEDAM', ilAdi: 'İstanbul', kategori: 'Kırtasiye', malzemeAdi: 'Danışmanlık Form & Dosya Seti', birim: 'Adet', miktar: 500, birimFiyat: 45 },
+      { kod: 'MLZ-05', merkezTuru: 'YEDAM', merkezAdi: 'Çankaya YEDAM', ilAdi: 'Ankara', kategori: 'Temizlik', malzemeAdi: 'Hijyen & Dezenfeksiyon Seti', birim: 'Set', miktar: 40, birimFiyat: 620 },
+      { kod: 'MLZ-06', merkezTuru: 'YEDAM', merkezAdi: 'Nilüfer YEDAM', ilAdi: 'Bursa', kategori: 'Gıda', malzemeAdi: 'Ofis İkram & Kuru Gıda', birim: 'Koli', miktar: 35, birimFiyat: 750 },
+
+      // Gençlik Merkezi Malzemeleri
+      { kod: 'MLZ-07', merkezTuru: 'Gençlik Merkezi', merkezAdi: 'İstanbul Gençlik Merkezi', ilAdi: 'İstanbul', kategori: 'Gıda', malzemeAdi: 'Atölye İkramlık & İçecek', birim: 'Koli', miktar: 150, birimFiyat: 650 },
+      { kod: 'MLZ-08', merkezTuru: 'Gençlik Merkezi', merkezAdi: 'Ankara Gençlik Merkezi', ilAdi: 'Ankara', kategori: 'Kırtasiye', malzemeAdi: 'Atölye Boya & Sanat Seti', birim: 'Set', miktar: 85, birimFiyat: 320 },
+      { kod: 'MLZ-09', merkezTuru: 'Gençlik Merkezi', merkezAdi: 'İzmir Gençlik Merkezi', ilAdi: 'İzmir', kategori: 'Temizlik', malzemeAdi: 'Genel Temizlik Malzemeleri', birim: 'Litre', miktar: 200, birimFiyat: 85 },
+
+      // REHAB Merkezleri (Bursa, Diyarbakır, Kayseri)
+      { kod: 'MLZ-10', merkezTuru: 'REHAB', merkezAdi: 'Bursa Nilüfer REHAB', ilAdi: 'Bursa', kategori: 'Gıda', malzemeAdi: 'Yatılı Hasta Kuru Gıda & Et/Tavuk', birim: 'Kg', miktar: 1250, birimFiyat: 185 },
+      { kod: 'MLZ-11', merkezTuru: 'REHAB', merkezAdi: 'Diyarbakır Sur REHAB', ilAdi: 'Diyarbakır', kategori: 'Gıda', malzemeAdi: 'Günlük Sebze, Meyve & Süt Ürünleri', birim: 'Kg', miktar: 980, birimFiyat: 110 },
+      { kod: 'MLZ-12', merkezTuru: 'REHAB', merkezAdi: 'Kayseri İncesu REHAB', ilAdi: 'Kayseri', kategori: 'Temizlik', malzemeAdi: 'Yatakhane Dezenfektan & Çamaşır Deterjanı', birim: 'Litre', miktar: 650, birimFiyat: 120 },
+      { kod: 'MLZ-13', merkezTuru: 'REHAB', merkezAdi: 'Bursa Nilüfer REHAB', ilAdi: 'Bursa', kategori: 'Kırtasiye', malzemeAdi: 'Mesleki Atölye Eğitim Kırtasiyesi', birim: 'Set', miktar: 120, birimFiyat: 240 },
+
+      // Kamp Merkezleri (Düzce Yaylagöl, Osmaniye Aslantaş)
+      { kod: 'MLZ-14', merkezTuru: 'Kamp', merkezAdi: 'Düzce Yaylagöl Kamp Merkezi', ilAdi: 'Düzce', kategori: 'Gıda', malzemeAdi: 'Kamp Yemekhane Kuru Gıda & Kahvaltılık', birim: 'Koli', miktar: 420, birimFiyat: 920 },
+      { kod: 'MLZ-15', merkezTuru: 'Kamp', merkezAdi: 'Düzce Yaylagöl Kamp Merkezi', ilAdi: 'Düzce', kategori: 'Temizlik', malzemeAdi: 'Çadır & Tesis Hijyen Malzemeleri', birim: 'Litre', miktar: 340, birimFiyat: 130 },
+      { kod: 'MLZ-16', merkezTuru: 'Kamp', merkezAdi: 'Osmaniye Aslantaş Kampı', ilAdi: 'Osmaniye', kategori: 'Kırtasiye', malzemeAdi: 'İzcilik & Oryantiring Eğitim Kılavuzları', birim: 'Adet', miktar: 600, birimFiyat: 75 },
+      { kod: 'MLZ-17', merkezTuru: 'Kamp', merkezAdi: 'Osmaniye Aslantaş Kampı', ilAdi: 'Osmaniye', kategori: 'Gıda', malzemeAdi: 'Kamp İçecek & Mangal/Yemek Paketi', birim: 'Koli', miktar: 280, birimFiyat: 840 },
+    ];
+
+    const mappedRows: GenericReportRow[] = rawMalzemeItems
+      .filter((item) => {
+        if (subReport === 'gida' && item.kategori !== 'Gıda') return false;
+        if (subReport === 'kirtasiye' && item.kategori !== 'Kırtasiye') return false;
+        if (subReport === 'temizlik' && item.kategori !== 'Temizlik') return false;
+        if (provinceFilter !== 'all') {
+          const prov = provinces.find((p) => p.id === provinceFilter);
+          if (prov && item.ilAdi !== prov.name) return false;
+        }
+        return true;
+      })
+      .map((item, idx) => {
+        const miktar = rnd(item.miktar, `${item.kod}_mik`, 10);
+        const birimFiyat = rnd(item.birimFiyat, `${item.kod}_fiy`, 50);
+        const toplamHarcamaTL = miktar * birimFiyat;
+        return {
+          id: item.kod,
+          rowType: 'gm',
+          kod: item.kod,
+          merkezTuru: item.merkezTuru,
+          merkezAdi: item.merkezAdi,
+          ilAdi: item.ilAdi,
+          kategori: item.kategori,
+          malzemeAdi: item.malzemeAdi,
+          birim: item.birim,
+          miktar,
+          birimFiyatTL: birimFiyat,
+          toplamHarcamaTL,
+        };
+      });
+
+    const totalHarcama = mappedRows.reduce((s, r) => s + Number(r.toplamHarcamaTL || 0), 0);
+    const gidaTotal = mappedRows
+      .filter((r) => r.kategori === 'Gıda')
+      .reduce((s, r) => s + Number(r.toplamHarcamaTL || 0), 0);
+    const kirtTotal = mappedRows
+      .filter((r) => r.kategori === 'Kırtasiye')
+      .reduce((s, r) => s + Number(r.toplamHarcamaTL || 0), 0);
+    const temizTotal = mappedRows
+      .filter((r) => r.kategori === 'Temizlik')
+      .reduce((s, r) => s + Number(r.toplamHarcamaTL || 0), 0);
+
+    const groupBars = [
+      { label: 'Gıda Malzemeleri', value: gidaTotal, sub: 'Kuru gıda, et, sebze & içecek' },
+      { label: 'Kırtasiye Malzemeleri', value: kirtTotal, sub: 'Ofis, eğitim & semir. sarf' },
+      { label: 'Temizlik Malzemeleri', value: temizTotal, sub: 'Hijyen, dezenfektan & deterjan' },
+    ];
+
+    return {
+      rows: mappedRows,
+      kpis: [
+        {
+          label: 'Toplam Malzeme Harcaması',
+          value: formatCurrencyTL(totalHarcama),
+          sub: `${periodOption.label} · Şube, YEDAM, Gençlik, REHAB & Kamp`,
+          tone: 'emerald',
+        },
+        {
+          label: 'Gıda Harcamaları',
+          value: formatCurrencyTL(gidaTotal),
+          sub: `${Math.round((gidaTotal / Math.max(1, totalHarcama)) * 100)}% toplam pay`,
+        },
+        {
+          label: 'Temizlik Harcamaları',
+          value: formatCurrencyTL(temizTotal),
+          sub: `${Math.round((temizTotal / Math.max(1, totalHarcama)) * 100)}% toplam pay`,
+        },
+        {
+          label: 'Kırtasiye Harcamaları',
+          value: formatCurrencyTL(kirtTotal),
+          sub: `${Math.round((kirtTotal / Math.max(1, totalHarcama)) * 100)}% toplam pay`,
+        },
+      ],
+      groupChartTitle: 'Kategorilere Göre Harcama Dağılımı (₺)',
+      groupBars,
+      topChartTitle: 'En Yüksek Harcama Tutarındaki Malzeme Kalemleri',
+      topMetricKey: 'toplamHarcamaTL',
+      topLabelKey: 'malzemeAdi',
+      secondarySectionTitle: 'Merkez Türlerine Göre Malzeme & Harcama Özeti',
+      secondaryHighlights: ['Şube', 'YEDAM', 'Gençlik Merkezi', 'REHAB', 'Kamp'].map((tur) => {
+        const list = mappedRows.filter((r) => r.merkezTuru === tur);
+        const t = list.reduce((s, r) => s + Number(r.toplamHarcamaTL || 0), 0);
+        return {
+          label: tur,
+          value: formatCurrencyTL(t),
+          detail: `${list.length} malzeme kalemi`,
+          pct: Math.round((t / Math.max(1, totalHarcama)) * 100),
+          barBg: tur === 'REHAB' ? 'bg-orange-600' : tur === 'Kamp' ? 'bg-teal-600' : 'bg-emerald-600',
+        };
+      }),
     };
   }
 

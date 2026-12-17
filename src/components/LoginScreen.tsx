@@ -102,7 +102,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
       </div>
 
       {/* Main Container */}
-      <div className="relative z-10 max-w-[1520px] w-full mx-auto px-6 sm:px-10 py-6 sm:py-8 flex-1 flex flex-col justify-between">
+      <div className="container-fluid relative z-10 max-w-[1520px] w-full mx-auto px-6 sm:px-10 py-6 sm:py-8 flex-1 flex flex-col justify-between">
         {/* Top Header: Logo & Branding */}
         <div className="flex items-center gap-3">
           <YesilayDigitalLogo className="w-11 h-11 shrink-0 drop-shadow-xs" />
@@ -134,7 +134,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             {/* 4 Feature Boxes (Top Row) */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
               {/* Card 1: Dijital Raporlar */}
-              <div className="bg-white rounded-2xl p-4 sm:p-4.5 border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
+              <div className="card card-yesilay bg-white rounded-2xl p-4 sm:p-4.5 border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
                 <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
                   <FileText className="w-5 h-5 stroke-[2]" />
                 </div>
@@ -147,7 +147,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
               </div>
 
               {/* Card 2: Varlık Bilgileri */}
-              <div className="bg-white rounded-2xl p-4 sm:p-4.5 border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
+              <div className="card card-yesilay bg-white rounded-2xl p-4 sm:p-4.5 border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
                   <Database className="w-5 h-5 stroke-[2]" />
                 </div>
@@ -160,7 +160,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
               </div>
 
               {/* Card 3: Personel Bilgileri */}
-              <div className="bg-white rounded-2xl p-4 sm:p-4.5 border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
+              <div className="card card-yesilay bg-white rounded-2xl p-4 sm:p-4.5 border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
                 <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center mb-3">
                   <Users className="w-5 h-5 stroke-[2]" />
                 </div>
@@ -173,7 +173,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
               </div>
 
               {/* Card 4: İstatistikler */}
-              <div className="bg-white rounded-2xl p-4 sm:p-4.5 border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
+              <div className="card card-yesilay bg-white rounded-2xl p-4 sm:p-4.5 border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
                 <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-3">
                   <PieChart className="w-5 h-5 stroke-[2]" />
                 </div>
@@ -187,7 +187,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             </div>
 
             {/* Bottom 4 Feature Strip Bar */}
-            <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+            <div className="card card-yesilay bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
               {/* Item 1 */}
               <div className="flex items-start gap-3 pt-2 sm:pt-0 sm:first:pt-0">
                 <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -244,7 +244,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
 
           {/* Right Column (5 cols): Floating Login Card */}
           <div className="lg:col-span-5 xl:col-span-4 max-w-md w-full mx-auto">
-            <div className="bg-white rounded-[28px] p-7 sm:p-9 shadow-[0_12px_45px_-8px_rgba(0,0,0,0.12)] border border-slate-100 flex flex-col justify-between relative">
+            <div className="card bg-white rounded-[28px] p-7 sm:p-9 shadow-[0_12px_45px_-8px_rgba(0,0,0,0.12)] border border-slate-100 flex flex-col justify-between relative">
               {/* Card Header with Emblem */}
               <div className="text-center mb-6">
                 <div className="flex justify-center mb-2">
@@ -274,14 +274,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="ad.soyad@yesilay.org.tr"
-                      className="w-full pl-10 pr-4 py-2.5 bg-[#f0f9ff]/40 border-2 border-[#16a34a] rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-3 focus:ring-emerald-500/20 transition-all shadow-2xs"
+                      className="form-control form-control-yesilay w-full pl-10 pr-4 py-2.5 bg-[#f0f9ff]/40 border-2 border-[#16a34a] rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-3 focus:ring-emerald-500/20 transition-all shadow-2xs"
                     />
                   </div>
                 </div>
 
                 {/* Password Input */}
                 <div className="space-y-1.5 text-left">
-                  <label className="text-xs font-bold text-slate-700 block">
+                  <label className="form-label text-xs font-bold text-slate-700 block mb-0">
                     Şifre
                   </label>
                   <div className="relative">
@@ -293,7 +293,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-10 pr-10 py-2.5 bg-[#f0f9ff]/40 border border-slate-200 focus:border-[#16a34a] rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-3 focus:ring-emerald-500/20 transition-all shadow-2xs tracking-wider"
+                      className="form-control form-control-yesilay w-full pl-10 pr-10 py-2.5 bg-[#f0f9ff]/40 border border-slate-200 focus:border-[#16a34a] rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-3 focus:ring-emerald-500/20 transition-all shadow-2xs tracking-wider"
                     />
                     <button
                       type="button"
@@ -313,7 +313,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-[#16a34a]"
+                      className="form-check-input mt-0 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-[#16a34a]"
                     />
                     <span className="font-medium text-[11px] sm:text-xs">Beni Hatırla</span>
                   </label>
@@ -331,7 +331,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full mt-2 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#15803d] to-[#16a34a] hover:from-[#166534] hover:to-[#15803d] text-white font-black text-sm tracking-wide shadow-md hover:shadow-lg transition-all active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
+                  className="btn btn-success w-full mt-2 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#15803d] to-[#16a34a] hover:from-[#166534] hover:to-[#15803d] border-0 text-white font-black text-sm tracking-wide shadow-md hover:shadow-lg transition-all active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>

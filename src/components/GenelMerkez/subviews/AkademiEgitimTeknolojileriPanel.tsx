@@ -20,6 +20,21 @@ import {
   BookOpen,
   Cpu,
 } from 'lucide-react';
+import { AkademiLmsKullaniciPanel } from './AkademiLmsKullaniciPanel';
+import { AkademiLmsEgitimAtamaPanel } from './AkademiLmsEgitimAtamaPanel';
+import { AkademiLmsTamamlamaPanel } from './AkademiLmsTamamlamaPanel';
+import { AkademiLmsOnTestSonTestPanel } from './AkademiLmsOnTestSonTestPanel';
+import { AkademiLmsSinavBasariPanel } from './AkademiLmsSinavBasariPanel';
+import { AkademiLmsAnketPanel } from './AkademiLmsAnketPanel';
+import { AkademiLmsBelgelendirmePanel } from './AkademiLmsBelgelendirmePanel';
+import { AkademiLmsKurumsalEgitimPanel } from './AkademiLmsKurumsalEgitimPanel';
+import { AkademiLmsIcerikKullanimiPanel } from './AkademiLmsIcerikKullanimiPanel';
+import { AkademiLmsSistemPerformansiPanel } from './AkademiLmsSistemPerformansiPanel';
+import { AkademiLmsGelistirilenEgitimPanel } from './AkademiLmsGelistirilenEgitimPanel';
+import {
+  AkademiEtBaslikDetayPanel,
+  EGITIM_TEKNOLOJILERI_ALT_BASLIKLAR,
+} from './AkademiEtBaslikDetayPanel';
 
 interface TrainingTypeStat {
   id: string;
@@ -319,9 +334,51 @@ const renderContentIcon = (key: ContentProductionItem['iconKey']) => {
   }
 };
 
-export const AkademiEgitimTeknolojileriPanel: React.FC = () => {
+interface AkademiEgitimTeknolojileriPanelProps {
+  activeSubTopicId?: string;
+  onSelectSubTopic?: (id: string) => void;
+}
+
+export const AkademiEgitimTeknolojileriPanel: React.FC<AkademiEgitimTeknolojileriPanelProps> = ({
+  activeSubTopicId = 'egitim_teknolojileri',
+  onSelectSubTopic,
+}) => {
+  const [localSheetId, setLocalSheetId] = useState<string>('genel_ozet');
+  const [sectionFocus, setSectionFocus] = useState<
+    | 'tumu'
+    | 'lms'
+    | 'atama'
+    | 'tamamlama'
+    | 'on_son_test'
+    | 'sinav_basari'
+    | 'anket'
+    | 'belgelendirme'
+    | 'kurumsal_egitim'
+    | 'icerik_kullanimi'
+    | 'sistem_performansi'
+    | 'gelistirilen_egitim'
+    | 'egitim_icerik'
+  >('tumu');
   const [channelFilter, setChannelFilter] = useState<'Tümü' | 'Online' | 'Hibrit' | 'Yüz Yüze / Hibrit'>('Tümü');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const selectedSheetId =
+    activeSubTopicId && activeSubTopicId.startsWith('et_')
+      ? activeSubTopicId
+      : activeSubTopicId === 'egitim_teknolojileri'
+      ? 'genel_ozet'
+      : localSheetId;
+
+  const handleSelectSheet = (sheetId: string) => {
+    setLocalSheetId(sheetId);
+    if (onSelectSubTopic) {
+      onSelectSubTopic(sheetId === 'genel_ozet' ? 'egitim_teknolojileri' : sheetId);
+    }
+  };
+
+  const activeTopicMeta = EGITIM_TEKNOLOJILERI_ALT_BASLIKLAR.find(
+    (item) => item.id === selectedSheetId
+  );
 
   const totals = useMemo(() => {
     const totalAkademiEgitim = TRAINING_TYPE_STATS.reduce((a, b) => a + b.egitimSayisi, 0);
@@ -399,6 +456,81 @@ export const AkademiEgitimTeknolojileriPanel: React.FC = () => {
         </div>
       </div>
 
+      {/* 11 Alt Başlık Sekme Şeridi (Excel Sayfa Yapısı ile Uyumlu) */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-2 shadow-xs">
+        <div className="flex items-center justify-between px-2 pb-1.5 mb-1.5 border-b border-slate-100 text-[11px] text-slate-500">
+          <span className="font-bold text-slate-700">
+            Eğitim Teknolojileri Alt Başlıkları (11 Modül)
+          </span>
+          <span className="tabular-nums">
+            {activeTopicMeta
+              ? `Seçili Bölüm: ${activeTopicMeta.label}`
+              : 'Seçili Bölüm: Konsolide Genel Özet'}
+          </span>
+        </div>
+        <div className="flex items-center gap-1 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => handleSelectSheet('genel_ozet')}
+            className={`px-3 py-2 text-xs font-bold whitespace-nowrap shrink-0 rounded-lg border transition-colors cursor-pointer ${
+              selectedSheetId === 'genel_ozet'
+                ? 'bg-[#00473e] text-white border-[#00473e]'
+                : 'bg-slate-50 text-slate-600 border-slate-200/70 hover:bg-emerald-50 hover:text-[#00473e]'
+            }`}
+          >
+            Genel Özet
+          </button>
+          {EGITIM_TEKNOLOJILERI_ALT_BASLIKLAR.map((topic) => {
+            const isTabActive = selectedSheetId === topic.id;
+            return (
+              <button
+                key={topic.id}
+                type="button"
+                onClick={() => handleSelectSheet(topic.id)}
+                className={`px-3 py-2 text-xs font-bold whitespace-nowrap shrink-0 rounded-lg border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  isTabActive
+                    ? 'bg-emerald-50/90 text-[#00473e] border-b-[#00473e] border-t border-x border-t-emerald-200 border-x-emerald-200'
+                    : 'bg-white text-slate-600 border-b-transparent border border-slate-200/70 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    topic.hasPreloadedData ? 'bg-emerald-500' : 'bg-slate-300'
+                  }`}
+                />
+                <span>{topic.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {selectedSheetId === 'et_01_kullanici_erisim' ? (
+        <AkademiLmsKullaniciPanel />
+      ) : selectedSheetId === 'et_02_egitim_atama_erisim' ? (
+        <AkademiLmsEgitimAtamaPanel />
+      ) : selectedSheetId === 'et_03_tamamlama_ilerleme' ? (
+        <AkademiLmsTamamlamaPanel />
+      ) : selectedSheetId === 'et_04_on_test_son_test' ? (
+        <AkademiLmsOnTestSonTestPanel />
+      ) : selectedSheetId === 'et_05_sinav_basari' ? (
+        <AkademiLmsSinavBasariPanel />
+      ) : selectedSheetId === 'et_06_anket_degerlendirme' ? (
+        <AkademiLmsAnketPanel />
+      ) : selectedSheetId === 'et_07_belgelendirme' ? (
+        <AkademiLmsBelgelendirmePanel />
+      ) : selectedSheetId === 'et_08_kurumsal_egitim' ? (
+        <AkademiLmsKurumsalEgitimPanel />
+      ) : selectedSheetId === 'et_09_icerik_kullanimi' ? (
+        <AkademiLmsIcerikKullanimiPanel />
+      ) : selectedSheetId === 'et_10_sistem_performansi' ? (
+        <AkademiLmsSistemPerformansiPanel />
+      ) : selectedSheetId === 'et_11_gelistirilen_egitim_sayisi' ? (
+        <AkademiLmsGelistirilenEgitimPanel />
+      ) : activeTopicMeta ? (
+        <AkademiEtBaslikDetayPanel topic={activeTopicMeta} />
+      ) : (
+      <>
       {/* 6 Core KPI Cards Matching Every User Metric */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
         {/* 1. Kaç farklı kuruma eğitim verildi */}
@@ -492,7 +624,77 @@ export const AkademiEgitimTeknolojileriPanel: React.FC = () => {
         </div>
       </div>
 
+      {/* Section Switcher Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex bg-white p-1 rounded-xl border border-slate-200/80 overflow-x-auto max-w-full">
+          {(
+            [
+              { id: 'tumu', label: 'Tüm Göstergeler' },
+              { id: 'lms', label: '01 Kullanıcı & Erişim' },
+              { id: 'atama', label: '02 Eğitim Atama' },
+              { id: 'tamamlama', label: '03 Tamamlama' },
+              { id: 'on_son_test', label: '04 Ön/Son Test' },
+              { id: 'sinav_basari', label: '05 Sınav & Başarı' },
+              { id: 'anket', label: '06 Anket' },
+              { id: 'belgelendirme', label: '07 Belge' },
+              { id: 'kurumsal_egitim', label: '08 Kurumsal' },
+              { id: 'icerik_kullanimi', label: '09 İçerik' },
+              { id: 'sistem_performansi', label: '10 Performans' },
+              { id: 'egitim_icerik', label: 'Eğitim Türleri & İçerik' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSectionFocus(tab.id)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                sectionFocus === tab.id
+                  ? 'bg-[#00473e] text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <span className="text-xs text-slate-500 font-medium tabular-nums">
+          LMS Erişilebilirlik · Kesintiler · Hata Logları & Yanıt Süresi
+        </span>
+      </div>
+
+      {/* 01 LMS Kullanıcı, Giriş, Kurum, Rol & Kanal Dağılımları */}
+      {(sectionFocus === 'tumu' || sectionFocus === 'lms') && <AkademiLmsKullaniciPanel />}
+
+      {/* 02 LMS Eğitim Atama & Erişim Göstergeleri */}
+      {(sectionFocus === 'tumu' || sectionFocus === 'atama') && <AkademiLmsEgitimAtamaPanel />}
+
+      {/* 03 LMS Tamamlama & İlerleme Göstergeleri */}
+      {(sectionFocus === 'tumu' || sectionFocus === 'tamamlama') && <AkademiLmsTamamlamaPanel />}
+
+      {/* 04 Ön Test Son Test Göstergeleri */}
+      {(sectionFocus === 'tumu' || sectionFocus === 'on_son_test') && <AkademiLmsOnTestSonTestPanel />}
+
+      {/* 05 Sınav ve Başarı Göstergeleri */}
+      {(sectionFocus === 'tumu' || sectionFocus === 'sinav_basari') && <AkademiLmsSinavBasariPanel />}
+
+      {/* 06 Anket ve Değerlendirme Göstergeleri */}
+      {(sectionFocus === 'tumu' || sectionFocus === 'anket') && <AkademiLmsAnketPanel />}
+
+      {/* 07 Belgelendirme Göstergeleri */}
+      {(sectionFocus === 'tumu' || sectionFocus === 'belgelendirme') && <AkademiLmsBelgelendirmePanel />}
+
+      {/* 08 Kurumsal Eğitim Göstergeleri */}
+      {(sectionFocus === 'tumu' || sectionFocus === 'kurumsal_egitim') && <AkademiLmsKurumsalEgitimPanel />}
+
+      {/* 09 İçerik Kullanımı Göstergeleri */}
+      {(sectionFocus === 'tumu' || sectionFocus === 'icerik_kullanimi') && <AkademiLmsIcerikKullanimiPanel />}
+
+      {/* 10 Sistem Performansı Göstergeleri */}
+      {(sectionFocus === 'tumu' || sectionFocus === 'sistem_performansi') && <AkademiLmsSistemPerformansiPanel />}
+
       {/* SECTION 1: Eğitim Türleri (Sayı + Süre + Memnuniyet Oranı) */}
+      {(sectionFocus === 'tumu' || sectionFocus === 'egitim_icerik') && (
+      <>
       <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
@@ -815,6 +1017,10 @@ export const AkademiEgitimTeknolojileriPanel: React.FC = () => {
           </div>
         </div>
       </div>
+      </>
+      )}
+      </>
+      )}
     </div>
   );
 };

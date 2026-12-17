@@ -109,17 +109,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   aria-label={item.label}
                 >
                   {item.id === 'uyef' ? (
-                    <span
-                      className={`w-7 h-7 rounded-full bg-white p-0.5 flex items-center justify-center shadow-xs transition-transform ${
-                        isActive ? 'ring-2 ring-white/80 scale-105' : 'opacity-90 group-hover:opacity-100'
+                    <img
+                      src={UYEF_LOGO_URL}
+                      alt="UYEF"
+                      draggable={false}
+                      className={`w-7 h-7 object-contain select-none transition-transform ${
+                        isActive
+                          ? 'scale-110 brightness-110 drop-shadow-[0_0_8px_rgba(255,255,255,0.35)]'
+                          : 'opacity-90 group-hover:opacity-100 drop-shadow-[0_0_6px_rgba(52,211,153,0.2)]'
                       }`}
-                    >
-                      <img
-                        src={UYEF_LOGO_URL}
-                        alt="UYEF"
-                        className="w-full h-full object-contain"
-                      />
-                    </span>
+                    />
                   ) : (
                     <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
                   )}
@@ -158,13 +157,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               {item.id === 'uyef' ? (
-                <span
-                  className={`w-5 h-5 rounded-full bg-white p-0.5 flex items-center justify-center ${
-                    isActive ? 'ring-2 ring-emerald-300' : ''
+                <img
+                  src={UYEF_LOGO_URL}
+                  alt="UYEF"
+                  draggable={false}
+                  className={`w-5 h-5 object-contain select-none ${
+                    isActive ? 'scale-110 brightness-110' : 'opacity-90'
                   }`}
-                >
-                  <img src={UYEF_LOGO_URL} alt="UYEF" className="w-full h-full object-contain" />
-                </span>
+                />
               ) : (
                 <Icon className={`w-4.5 h-4.5 ${isActive ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
               )}
@@ -238,9 +238,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {item.id === 'uyef' ? (
-                        <span className="w-7 h-7 rounded-full bg-white p-0.5 flex items-center justify-center shrink-0">
-                          <img src={UYEF_LOGO_URL} alt="UYEF" className="w-full h-full object-contain" />
-                        </span>
+                        <img
+                          src={UYEF_LOGO_URL}
+                          alt="UYEF"
+                          draggable={false}
+                          className="w-7 h-7 object-contain shrink-0 select-none"
+                        />
                       ) : (
                         <span className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
                           <Icon className="w-4 h-4" />

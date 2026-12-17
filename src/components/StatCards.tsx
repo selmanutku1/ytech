@@ -38,11 +38,12 @@ export const StatCards: React.FC<StatCardsProps> = ({
     {
       id: 'tumu' as MainNavCategory,
       title: 'Tümü',
+      tooltipTitle: 'Konsolide Tesis & Hizmet Noktaları (245 Tesis)',
       count: SUMMARY_STATS.tumu.count,
       icon: Home,
       iconBg: 'bg-emerald-50 text-emerald-600',
       sparkline: (
-        <svg viewBox="0 0 100 30" className="w-16 xl:w-14 2xl:w-20 h-7 overflow-visible">
+        <svg viewBox="0 0 100 30" className="w-10 sm:w-12 h-5 overflow-visible">
           <defs>
             <linearGradient id="tumuGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#10b981" stopOpacity="0.4" />
@@ -66,11 +67,12 @@ export const StatCards: React.FC<StatCardsProps> = ({
     {
       id: 'sube' as MainNavCategory,
       title: 'Şube',
+      tooltipTitle: 'Yeşilay Şube Teşkilatı (120 Şube Binası)',
       count: SUMMARY_STATS.sube.count,
       icon: MapPin,
       iconBg: 'bg-[#FBEAF2] text-[#80305C]',
       sparkline: (
-        <svg viewBox="0 0 100 30" className="w-16 xl:w-14 2xl:w-20 h-7 overflow-visible">
+        <svg viewBox="0 0 100 30" className="w-10 sm:w-12 h-5 overflow-visible">
           <defs>
             <linearGradient id="subeGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#C481A2" stopOpacity="0.4" />
@@ -98,11 +100,12 @@ export const StatCards: React.FC<StatCardsProps> = ({
     {
       id: 'yedam' as MainNavCategory,
       title: 'YEDAM',
+      tooltipTitle: 'YEDAM Danışmanlık Merkezleri (114 Merkez)',
       count: SUMMARY_STATS.yedam.count,
       icon: HeartHandshake,
       iconBg: 'bg-purple-50 text-purple-600',
       sparkline: (
-        <svg viewBox="0 0 100 30" className="w-16 xl:w-14 2xl:w-20 h-7 overflow-visible">
+        <svg viewBox="0 0 100 30" className="w-10 sm:w-12 h-5 overflow-visible">
           <defs>
             <linearGradient id="yedamGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.3" />
@@ -127,11 +130,12 @@ export const StatCards: React.FC<StatCardsProps> = ({
     {
       id: 'rehap' as MainNavCategory,
       title: 'REHAB',
+      tooltipTitle: 'Yataklı Rehabilitasyon Merkezleri (Bursa, Diyarbakır, Kayseri)',
       count: SUMMARY_STATS.rehab.count,
       icon: HeartPulse,
       iconBg: 'bg-orange-50 text-orange-600',
       sparkline: (
-        <svg viewBox="0 0 100 30" className="w-16 xl:w-14 2xl:w-20 h-7 overflow-visible">
+        <svg viewBox="0 0 100 30" className="w-10 sm:w-12 h-5 overflow-visible">
           <defs>
             <linearGradient id="rehabGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#ea580c" stopOpacity="0.3" />
@@ -154,12 +158,13 @@ export const StatCards: React.FC<StatCardsProps> = ({
     },
     {
       id: 'genclik' as MainNavCategory,
-      title: 'Gençlik Merkezleri',
+      title: 'Gençlik',
+      tooltipTitle: 'Yeşilay Gençlik Merkezleri (6 Merkez)',
       count: SUMMARY_STATS.genclik.count,
       icon: Gamepad2,
       iconBg: 'bg-indigo-50 text-indigo-600',
       sparkline: (
-        <svg viewBox="0 0 100 30" className="w-16 xl:w-14 2xl:w-20 h-7 overflow-visible">
+        <svg viewBox="0 0 100 30" className="w-10 sm:w-12 h-5 overflow-visible">
           <path
             d="M 0 28 L 25 24 L 50 20 L 75 14 L 100 10"
             fill="none"
@@ -177,12 +182,13 @@ export const StatCards: React.FC<StatCardsProps> = ({
     {
       id: 'genc_yesilay' as MainNavCategory,
       title: 'Genç Yeşilay',
+      tooltipTitle: 'Genç Yeşilay Kulüp & Toplulukları (134 Üniversite · 2.450 Lise)',
       count: GENC_YESILAY_TOTALS.total.toLocaleString('tr-TR'),
-      subCount: `${GENC_YESILAY_TOTALS.uni.toLocaleString('tr-TR')} Üni · ${GENC_YESILAY_TOTALS.lise.toLocaleString('tr-TR')} Lise`,
+      subCount: `${GENC_YESILAY_TOTALS.uni} Üni · ${GENC_YESILAY_TOTALS.lise.toLocaleString('tr-TR')} Lise`,
       icon: GraduationCap,
       iconBg: 'bg-lime-50 text-lime-700',
       sparkline: (
-        <svg viewBox="0 0 100 30" className="w-16 xl:w-14 2xl:w-20 h-7 overflow-visible">
+        <svg viewBox="0 0 100 30" className="w-10 sm:w-12 h-5 overflow-visible">
           <defs>
             <linearGradient id="gencYesilayGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#65a30d" stopOpacity="0.35" />
@@ -207,12 +213,13 @@ export const StatCards: React.FC<StatCardsProps> = ({
     },
     {
       id: 'kamp' as MainNavCategory,
-      title: 'Kamp Merkezleri',
+      title: 'Kamp',
+      tooltipTitle: 'Yeşilay Uluslararası Kamp Merkezleri (Düzce & Osmaniye)',
       count: SUMMARY_STATS.kamp.count,
       icon: Tent,
       iconBg: 'bg-teal-50 text-teal-600',
       sparkline: (
-        <svg viewBox="0 0 100 30" className="w-16 xl:w-14 2xl:w-20 h-7 overflow-visible">
+        <svg viewBox="0 0 100 30" className="w-10 sm:w-12 h-5 overflow-visible">
           <defs>
             <linearGradient id="kampGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#0d9488" stopOpacity="0.35" />
@@ -237,12 +244,13 @@ export const StatCards: React.FC<StatCardsProps> = ({
     },
     {
       id: 'tasinmaz' as MainNavCategory,
-      title: 'Taşınmazlar',
+      title: 'Taşınmaz',
+      tooltipTitle: 'Yeşilay Taşınmaz Portföyü (243 Taşınmaz)',
       count: SUMMARY_STATS.tasinmaz.count,
       icon: Building2,
       iconBg: 'bg-blue-50 text-blue-600',
       sparkline: (
-        <svg viewBox="0 0 100 30" className="w-16 xl:w-14 2xl:w-20 h-7 overflow-visible">
+        <svg viewBox="0 0 100 30" className="w-10 sm:w-12 h-5 overflow-visible">
           <defs>
             <linearGradient id="tasinmazGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#2563eb" stopOpacity="0.3" />
@@ -265,14 +273,14 @@ export const StatCards: React.FC<StatCardsProps> = ({
     },
     {
       id: 'bagis' as MainNavCategory,
-      title: 'Bağış & Sponsorluk',
+      title: 'Bağış',
       tooltipTitle: 'Bağış ve Sponsorluk İstatistikleri',
       count: formatMillionsTL(bagisTotals.toplamBagisM),
-      subCount: `${Math.round(bagisTotals.toplamBagisci / 1000)}B Bağışçı · +%${bagisTotals.yillikBuyume}`,
+      subCount: `${Math.round(bagisTotals.toplamBagisci / 1000)}B Bağışçı`,
       icon: HandCoins,
       iconBg: 'bg-amber-50 text-amber-600',
       sparkline: (
-        <svg viewBox="0 0 100 30" className="w-16 xl:w-14 2xl:w-20 h-7 overflow-visible">
+        <svg viewBox="0 0 100 30" className="w-10 sm:w-12 h-5 overflow-visible">
           <defs>
             <linearGradient id="bagisGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#d97706" stopOpacity="0.35" />
@@ -298,13 +306,13 @@ export const StatCards: React.FC<StatCardsProps> = ({
     {
       id: 'uyef' as MainNavCategory,
       title: UYEF_SHORT_NAME,
-      tooltipTitle: UYEF_FULL_NAME,
+      tooltipTitle: `${UYEF_SHORT_NAME} · ${UYEF_FULL_NAME}`,
       count: UYEF_COUNTRIES.length,
-      subCount: '70 Ülke / Bölge',
+      subCount: '70 Ülke',
       icon: Globe,
       iconBg: 'bg-cyan-50 text-cyan-700',
       sparkline: (
-        <svg viewBox="0 0 100 30" className="w-16 xl:w-14 2xl:w-20 h-7 overflow-visible">
+        <svg viewBox="0 0 100 30" className="w-10 sm:w-12 h-5 overflow-visible">
           <defs>
             <linearGradient id="uyefGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#0891b2" stopOpacity="0.35" />
@@ -330,7 +338,7 @@ export const StatCards: React.FC<StatCardsProps> = ({
   ];
 
   return (
-    <div data-native-randomized="true" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 2xl:grid-cols-10 gap-2 sm:gap-2.5 mt-3">
+    <div data-native-randomized="true" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 2xl:grid-cols-10 gap-2 sm:gap-2.5 mt-2">
       {cards.map((card) => {
         const isSelected = activeCategory === card.id;
         const isSubeCard = card.id === 'sube';
@@ -341,7 +349,7 @@ export const StatCards: React.FC<StatCardsProps> = ({
             key={card.id}
             onClick={() => onSelectCategory(card.id)}
             title={card.tooltipTitle || card.title}
-            className={`group bg-white rounded-2xl p-2.5 sm:p-3.5 cursor-pointer transition-all duration-200 border relative flex flex-col justify-between ${
+            className={`card card-yesilay group bg-white rounded-2xl p-2 sm:p-2.5 2xl:p-3 cursor-pointer transition-all duration-200 border relative flex flex-col justify-between overflow-hidden ${
               isSelected && isSubeCard
                 ? 'border-[#80305C] ring-2 ring-[#C481A2]/35 bg-[#FBEAF2]/40 shadow-md'
                 : isSelected
@@ -349,17 +357,18 @@ export const StatCards: React.FC<StatCardsProps> = ({
                 : 'border-slate-100 hover:border-slate-300 shadow-xs hover:shadow-sm'
             }`}
           >
-            {/* Hover full-name tooltip for abbreviated labels like UYEF */}
+            {/* Hover full-name tooltip for abbreviated labels */}
             {card.tooltipTitle && (
               <div className="hidden md:block pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 z-40 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold whitespace-nowrap shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150">
                 {card.tooltipTitle}
                 <div className="w-2 h-2 bg-slate-900 rotate-45 absolute -bottom-1 left-1/2 -translate-x-1/2" />
               </div>
             )}
+
             {/* Top row: Icon & Status Indicator */}
-            <div className="flex items-start justify-between">
+            <div className="flex items-center justify-between">
               {card.id === 'uyef' ? (
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white border border-emerald-200 p-1 flex items-center justify-center shadow-2xs">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white border border-emerald-200 p-0.5 flex items-center justify-center shadow-2xs shrink-0">
                   <img
                     src={UYEF_LOGO_URL}
                     alt={UYEF_SHORT_NAME}
@@ -367,14 +376,14 @@ export const StatCards: React.FC<StatCardsProps> = ({
                   />
                 </div>
               ) : (
-                <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center ${card.iconBg}`}>
-                  <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 ${card.iconBg}`}>
+                  <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
               )}
 
               {isSelected && isDetailExpanded ? (
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-white flex items-center gap-0.5 shadow-xs animate-in fade-in ${
+                  className={`badge px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-white flex items-center gap-0.5 shadow-xs shrink-0 ${
                     isSubeCard ? 'bg-[#80305C]' : 'bg-emerald-600'
                   }`}
                 >
@@ -382,7 +391,7 @@ export const StatCards: React.FC<StatCardsProps> = ({
                 </span>
               ) : isSelected ? (
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-0.5 ${
+                  className={`badge px-1.5 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-0.5 shrink-0 ${
                     isSubeCard ? 'text-[#80305C] bg-[#FADAE9]' : 'text-emerald-700 bg-emerald-100/80'
                   }`}
                 >
@@ -391,28 +400,40 @@ export const StatCards: React.FC<StatCardsProps> = ({
               ) : null}
             </div>
 
-            {/* Middle: Count & Sparkline */}
-            <div className="mt-2 sm:mt-2.5 flex items-end justify-between gap-1">
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-slate-500 truncate">{card.title}</p>
-                <p className="text-lg sm:text-xl 2xl:text-2xl font-extrabold text-slate-900 tracking-tight leading-none mt-1 tabular-nums">
+            {/* Middle: Title, Count & Sparkline */}
+            <div className="mt-2 min-w-0">
+              <p className="text-[10.5px] sm:text-[11px] font-bold text-slate-500 truncate" title={card.tooltipTitle || card.title}>
+                {card.title}
+              </p>
+              <div className="mt-1 flex items-baseline justify-between gap-1 overflow-hidden">
+                <span
+                  className={`font-black text-slate-900 tracking-tight leading-none tabular-nums whitespace-nowrap shrink-0 ${
+                    card.id === 'bagis'
+                      ? 'text-sm sm:text-base xl:text-sm 2xl:text-base'
+                      : card.id === 'genc_yesilay'
+                      ? 'text-base sm:text-lg 2xl:text-xl'
+                      : 'text-lg sm:text-xl 2xl:text-2xl'
+                  }`}
+                >
                   {card.count}
-                </p>
-                {card.subCount && (
-                  <p className="text-[9px] sm:text-[9.5px] font-bold text-lime-700 mt-1 truncate">
-                    {card.subCount}
-                  </p>
-                )}
+                </span>
+                <div className="shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
+                  {card.sparkline}
+                </div>
               </div>
-              <div className="shrink-0 pl-0.5 scale-90 sm:scale-100 origin-bottom-right">{card.sparkline}</div>
+              {card.subCount && (
+                <p className="text-[9px] font-bold text-emerald-700 mt-1 truncate whitespace-nowrap">
+                  {card.subCount}
+                </p>
+              )}
             </div>
 
-            {/* Bottom: Detaylı incele link */}
-            <div className="mt-2.5 pt-2 border-t border-slate-50 flex items-center justify-between gap-1">
-              <span className={`text-[10px] font-bold flex items-center gap-0.5 transition-colors truncate ${
+            {/* Bottom: Detay & Modal links */}
+            <div className="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
+              <span className={`text-[10px] font-bold flex items-center gap-0.5 transition-colors whitespace-nowrap truncate ${
                 isSelected && isDetailExpanded ? 'text-emerald-700' : 'text-slate-500 group-hover:text-emerald-700'
               }`}>
-                <span className="truncate">{isSelected && isDetailExpanded ? 'Kapat' : 'İstatistikler'}</span>
+                <span>{isSelected && isDetailExpanded ? 'Kapat' : 'Detay'}</span>
                 {isSelected && isDetailExpanded ? (
                   <ChevronUp className="w-3 h-3 shrink-0" />
                 ) : (
@@ -427,7 +448,7 @@ export const StatCards: React.FC<StatCardsProps> = ({
                   onSelectCategory(card.id);
                   onOpenDetailModal?.(card.id);
                 }}
-                className="text-[9px] font-extrabold text-slate-400 hover:text-emerald-700 flex items-center gap-0.5 px-1.5 py-0.5 rounded-md hover:bg-slate-100 transition-colors shrink-0"
+                className="text-[9px] font-extrabold text-slate-400 hover:text-emerald-700 flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-slate-100 transition-colors shrink-0"
                 title="Pencerede Tam Ekran İncele"
               >
                 <span>Modal</span>

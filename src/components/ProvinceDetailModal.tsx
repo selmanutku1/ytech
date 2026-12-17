@@ -31,7 +31,8 @@ import {
   GraduationCap,
   HandCoins,
   MessageSquareText,
-  Map as MapIcon
+  Map as MapIcon,
+  Package
 } from 'lucide-react';
 import { ProvinceData } from '../types';
 import { 
@@ -47,7 +48,7 @@ import { GencYesilayProvinceView } from './GencYesilayProvinceView';
 import { ProvinceDistrictMapView } from './ProvinceDistrictMapView';
 import { useDataRandomizer } from '../context/RandomizerContext';
 
-type ProvinceModalTab = 'subeler' | 'yedam' | 'rehap' | 'genclik' | 'genc_yesilay' | 'tasinmaz' | 'bagis';
+type ProvinceModalTab = 'subeler' | 'yedam' | 'rehap' | 'genclik' | 'genc_yesilay' | 'tasinmaz' | 'bagis' | 'malzeme_harcama';
 
 interface ProvinceDetailModalProps {
   province: ProvinceData | null;
@@ -84,7 +85,60 @@ export const ProvinceDetailModal: React.FC<ProvinceDetailModalProps> = ({
   const gencStats = getGencYesilayForProvince(province.id);
   const yedamStats = getYedamStatsForProvince(province);
   const bagisStats = getBagisStatsForProvince(province);
+  const maxBar = Math.max(...bagisStats.aylikTrend.map((m) => m.tutarM), 0.1);
+  const totalSum = Math.max(0.1, bagisStats.toplamBagisM);
+  const bagisBreakdown = [
+    { label: 'Bireysel Bağışlar', val: bagisStats.bireyselM, color: 'bg-emerald-600' },
+    { label: 'Kurumsal Bağış & Havale', val: bagisStats.kurumsalM, color: 'bg-sky-600' },
+    { label: 'Kurumsal Sponsorluklar', val: bagisStats.sponsorlukM, color: 'bg-amber-500' },
+  ];
   const districts = getDistrictsForProvince(province.id);
+
+  const provinceMaterials = useMemo(() => {
+    const materials = [];
+    if (province.subeler && province.subeler.length > 0) {
+      province.subeler.forEach((sub, idx) => {
+        const branchName = sub.name || `${sub.district || province.name} Şubesi`;
+        materials.push(
+          { kod: `MLZ-S1-${idx}`, merkezTuru: branchName, merkezAdi: branchName, kategori: 'Gıda', malzemeAdi: 'Kuru Gıda & İçecek Paketi', birim: 'Koli', miktar: 30 + (idx * 14) % 45, birimFiyat: 850 },
+          { kod: `MLZ-S2-${idx}`, merkezTuru: branchName, merkezAdi: branchName, kategori: 'Kırtasiye', malzemeAdi: 'Ofis Kağıdı A4 & Dosya', birim: 'Paket', miktar: 45 + (idx * 12) % 40, birimFiyat: 140 },
+          { kod: `MLZ-S3-${idx}`, merkezTuru: branchName, merkezAdi: branchName, kategori: 'Temizlik', malzemeAdi: 'Yüzey Temizleyici & Dezenfektan', birim: 'Litre', miktar: 35 + (idx * 10) % 35, birimFiyat: 95 }
+        );
+      });
+    } else {
+      materials.push(
+        { kod: 'MLZ-S1', merkezTuru: `${province.name} Şubesi`, merkezAdi: `${province.name} Şubesi`, kategori: 'Gıda', malzemeAdi: 'Kuru Gıda & İçecek Paketi', birim: 'Koli', miktar: 60, birimFiyat: 850 },
+        { kod: 'MLZ-S2', merkezTuru: `${province.name} Şubesi`, merkezAdi: `${province.name} Şubesi`, kategori: 'Kırtasiye', malzemeAdi: 'Ofis Kağıdı A4 & Dosya', birim: 'Paket', miktar: 120, birimFiyat: 140 },
+        { kod: 'MLZ-S3', merkezTuru: `${province.name} Şubesi`, merkezAdi: `${province.name} Şubesi`, kategori: 'Temizlik', malzemeAdi: 'Yüzey Temizleyici & Dezenfektan', birim: 'Litre', miktar: 90, birimFiyat: 95 }
+      );
+    }
+    if (province.yedamCount > 0) {
+      materials.push(
+        { kod: 'MLZ-Y1', merkezTuru: `${province.name} YEDAM`, merkezAdi: `${province.name} YEDAM`, kategori: 'Kırtasiye', malzemeAdi: 'Danışmanlık Form & Dosya Seti', birim: 'Adet', miktar: 250, birimFiyat: 45 },
+        { kod: 'MLZ-Y2', merkezTuru: `${province.name} YEDAM`, merkezAdi: `${province.name} YEDAM`, kategori: 'Temizlik', malzemeAdi: 'Hijyen & Dezenfeksiyon Seti', birim: 'Set', miktar: 25, birimFiyat: 620 }
+      );
+    }
+    if (province.rehapCount > 0) {
+      materials.push(
+        { kod: 'MLZ-R1', merkezTuru: `${province.name} REHAB`, merkezAdi: `${province.name} REHAB`, kategori: 'Gıda', malzemeAdi: 'Yatılı Hasta Kuru Gıda & Et/Tavuk', birim: 'Kg', miktar: 950, birimFiyat: 185 },
+        { kod: 'MLZ-R2', merkezTuru: `${province.name} REHAB`, merkezAdi: `${province.name} REHAB`, kategori: 'Temizlik', malzemeAdi: 'Yatakhane Dezenfektan & Çamaşır Deterjanı', birim: 'Litre', miktar: 400, birimFiyat: 120 }
+      );
+    }
+    if (province.genclikCount > 0) {
+      materials.push(
+        { kod: 'MLZ-G1', merkezTuru: `${province.name} Gençlik Merkezi`, merkezAdi: `${province.name} Gençlik Merkezi`, kategori: 'Gıda', malzemeAdi: 'Atölye İkramlık & İçecek', birim: 'Koli', miktar: 80, birimFiyat: 650 },
+        { kod: 'MLZ-G2', merkezTuru: `${province.name} Gençlik Merkezi`, merkezAdi: `${province.name} Gençlik Merkezi`, kategori: 'Kırtasiye', malzemeAdi: 'Atölye Boya & Sanat Seti', birim: 'Set', miktar: 45, birimFiyat: 320 }
+      );
+    }
+    if ((province.kampCount || 0) > 0) {
+      materials.push(
+        { kod: 'MLZ-K1', merkezTuru: `${province.name} Kamp Merkezi`, merkezAdi: `${province.name} Kamp Merkezi`, kategori: 'Gıda', malzemeAdi: 'Kamp Yemekhane Kuru Gıda & Kahvaltılık', birim: 'Koli', miktar: 220, birimFiyat: 920 },
+        { kod: 'MLZ-K2', merkezTuru: `${province.name} Kamp Merkezi`, merkezAdi: `${province.name} Kamp Merkezi`, kategori: 'Temizlik', malzemeAdi: 'Çadır & Tesis Hijyen Malzemeleri', birim: 'Litre', miktar: 180, birimFiyat: 130 }
+      );
+    }
+    const totalM = materials.reduce((s, m) => s + m.miktar * m.birimFiyat, 0);
+    return { materials, totalM };
+  }, [province]);
 
   // Retrieve all location photos for this province
   const provinceImages = useMemo(() => {
@@ -721,6 +775,18 @@ export const ProvinceDetailModal: React.FC<ProvinceDetailModalProps> = ({
             <HandCoins className={`w-4 h-4 ${activeTab === 'bagis' ? 'text-amber-100' : 'text-amber-600'}`} />
             <span>Bağış & Sponsorluk ({formatMillionsTL(bagisStats.toplamBagisM)})</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('malzeme_harcama')}
+            className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl text-xs font-black transition-all flex items-center gap-2 border cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === 'malzeme_harcama'
+                ? 'bg-emerald-700 text-white border-emerald-700 shadow-md'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50'
+            }`}
+          >
+            <Package className="w-4 h-4 text-emerald-600" />
+            <span>Malzeme & Harcama (Gıda, Kırtasiye, Temizlik)</span>
+          </button>
         </div>
 
         {/* TAB CONTENT: FULL GENÇ YEŞİLAY VIEW OR TABLES & PHOTOS */}
@@ -738,6 +804,7 @@ export const ProvinceDetailModal: React.FC<ProvinceDetailModalProps> = ({
                 {activeTab === 'genclik' && <Users className="w-4 h-4 text-indigo-600" />}
                 {activeTab === 'tasinmaz' && <Building className="w-4 h-4 text-blue-600" />}
                 {activeTab === 'bagis' && <HandCoins className="w-4 h-4 text-amber-600" />}
+                {activeTab === 'malzeme_harcama' && <Package className="w-4 h-4 text-emerald-600" />}
                 <span>
                   {activeTab === 'subeler' && 'Şube Başkanlıkları Listesi'}
                   {activeTab === 'yedam' && 'YEDAM Danışmanlık Merkezleri'}
@@ -745,6 +812,7 @@ export const ProvinceDetailModal: React.FC<ProvinceDetailModalProps> = ({
                   {activeTab === 'genclik' && 'Yeşilay Gençlik Merkezleri'}
                   {activeTab === 'tasinmaz' && 'Kurumsal Taşınmaz Varlıkları'}
                   {activeTab === 'bagis' && `${province.name} Bağış ve Sponsorluk İstatistikleri`}
+                  {activeTab === 'malzeme_harcama' && `${province.name} Malzeme ve Harcama Takibi (Gıda, Kırtasiye, Temizlik)`}
                 </span>
               </h3>
               <span className="text-xs font-bold text-slate-400 tabular-nums">
@@ -754,6 +822,7 @@ export const ProvinceDetailModal: React.FC<ProvinceDetailModalProps> = ({
                 {activeTab === 'genclik' && `${province.genclikler?.length || province.genclikCount} Merkez`}
                 {activeTab === 'tasinmaz' && `${province.tasinmazCount} Adet`}
                 {activeTab === 'bagis' && `${formatMillionsTL(bagisStats.toplamBagisM)} · +%${bagisStats.yillikArtis}`}
+                {activeTab === 'malzeme_harcama' && 'Gıda, Kırtasiye & Temizlik'}
               </span>
             </div>
 
@@ -995,11 +1064,28 @@ export const ProvinceDetailModal: React.FC<ProvinceDetailModalProps> = ({
               <div className="space-y-3">
                 {province.rehapCount > 0 ? (
                   <div className="p-4 rounded-2xl bg-amber-50/50 border border-amber-200">
-                    <h4 className="font-extrabold text-slate-900 text-sm">Yataklı Bağımlılık Rehabilitasyon Merkezi (REHAB)</h4>
-                    <p className="text-xs text-slate-600 mt-1">Yatılı tedavi, arınma ve psikososyal rehabilitasyon birimi aktiftir.</p>
+                    <div className="flex items-center justify-between mb-1">
+                      <h4 className="font-extrabold text-slate-900 text-sm">
+                        {province.id === 'bursa'
+                          ? 'Bursa Nilüfer Yataklı Bağımlılık Rehabilitasyon Merkezi (REHAB)'
+                          : province.id === 'diyarbakir'
+                          ? 'Diyarbakır Sur Yataklı Bağımlılık Rehabilitasyon Merkezi (REHAB)'
+                          : 'Kayseri İncesu Yataklı Bağımlılık Rehabilitasyon Merkezi (REHAB)'}
+                      </h4>
+                      <span className="px-2.5 py-0.5 rounded-full bg-orange-600 text-white text-[10px] font-black">
+                        50 Yatak
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 mt-1">
+                      {province.id === 'bursa'
+                        ? 'Nilüfer yerleşkesinde yatılı tedavi, arınma ve psikososyal rehabilitasyon birimi aktiftir.'
+                        : province.id === 'diyarbakir'
+                        ? 'Sur yerleşkesinde yatılı tedavi, arınma ve psikososyal rehabilitasyon birimi aktiftir.'
+                        : 'İncesu yerleşkesinde yatılı tedavi, arınma ve psikososyal rehabilitasyon birimi aktiftir.'}
+                    </p>
                     <div className="mt-3 flex items-center justify-between text-xs font-bold text-amber-900">
-                      <span>Yatak Kapasitesi: 60 Kişi</span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-[10px]">Tam Kapasite Aktif</span>
+                      <span>Konum: {province.id === 'bursa' ? 'Nilüfer / Bursa' : province.id === 'diyarbakir' ? 'Sur / Diyarbakır' : 'İncesu / Kayseri'}</span>
+                      <span className="text-orange-700 font-extrabold">%92 Doluluk</span>
                     </div>
                   </div>
                 ) : (
@@ -1034,15 +1120,7 @@ export const ProvinceDetailModal: React.FC<ProvinceDetailModalProps> = ({
               </div>
             )}
 
-            {activeTab === 'bagis' && (() => {
-              const maxBar = Math.max(...bagisStats.aylikTrend.map((m) => m.tutarM), 0.1);
-              const totalSum = Math.max(0.1, bagisStats.toplamBagisM);
-              const breakdown = [
-                { label: 'Bireysel Bağışlar', val: bagisStats.bireyselM, color: 'bg-emerald-600' },
-                { label: 'Kurumsal Bağış & Havale', val: bagisStats.kurumsalM, color: 'bg-sky-600' },
-                { label: 'Kurumsal Sponsorluklar', val: bagisStats.sponsorlukM, color: 'bg-amber-500' },
-              ];
-              return (
+            {activeTab === 'bagis' && (
                 <div className="space-y-4">
                   {/* 4 KPI Strip */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
@@ -1128,7 +1206,7 @@ export const ProvinceDetailModal: React.FC<ProvinceDetailModalProps> = ({
                   {/* Kaynak Bileşimi */}
                   <div className="p-4 rounded-2xl bg-white border border-slate-200/80 space-y-2.5">
                     <h4 className="text-xs font-extrabold text-slate-800">Gelir Kaynağı Dağılımı</h4>
-                    {breakdown.map((item) => {
+                    {bagisBreakdown.map((item) => {
                       const pct = Math.round((item.val / totalSum) * 100);
                       return (
                         <div key={item.label} className="space-y-1">
@@ -1146,8 +1224,58 @@ export const ProvinceDetailModal: React.FC<ProvinceDetailModalProps> = ({
                     })}
                   </div>
                 </div>
-              );
-            })()}
+            )}
+
+            {activeTab === 'malzeme_harcama' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <span className="text-[10px] font-bold text-emerald-800 uppercase block">Toplam Harcama</span>
+                      <span className="text-base font-black text-emerald-950">{formatCurrencyTL(provinceMaterials.totalM)}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                      <span className="text-[10px] font-bold text-blue-800 uppercase block">Malzeme Kalemi</span>
+                      <span className="text-base font-black text-blue-950">{provinceMaterials.materials.length} Kalem</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                      <span className="text-[10px] font-bold text-amber-800 uppercase block">Kapsanan Merkezler</span>
+                      <span className="text-base font-black text-amber-950">Şube, YEDAM, REHAB</span>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                        <tr>
+                          <th className="py-2.5 px-3">Merkez Türü</th>
+                          <th className="py-2.5 px-3">Kategori</th>
+                          <th className="py-2.5 px-3">Malzeme Adı</th>
+                          <th className="py-2.5 px-3 text-right">Miktar / Birim</th>
+                          <th className="py-2.5 px-3 text-right">Toplam (₺)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {provinceMaterials.materials.map((m, i) => (
+                          <tr key={i} className="hover:bg-slate-50/60">
+                            <td className="py-2.5 px-3 font-semibold text-slate-800">{m.merkezTuru}</td>
+                            <td className="py-2.5 px-3">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-black ${
+                                m.kategori === 'Gıda' ? 'bg-emerald-100 text-emerald-800' :
+                                m.kategori === 'Kırtasiye' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'
+                              }`}>
+                                {m.kategori}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 font-bold text-slate-900">{m.malzemeAdi}</td>
+                            <td className="py-2.5 px-3 text-right font-semibold text-slate-700 tabular-nums">{m.miktar.toLocaleString('tr-TR')} {m.birim}</td>
+                            <td className="py-2.5 px-3 text-right font-black text-emerald-800 tabular-nums">{formatCurrencyTL(m.miktar * m.birimFiyat)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+            )}
           </div>
 
           {/* Right Map / Photo Gallery Preview (5 cols) */}
@@ -1187,21 +1315,6 @@ export const ProvinceDetailModal: React.FC<ProvinceDetailModalProps> = ({
                   Bu il için yüklenmiş özel bina görseli bulunmuyor.
                 </div>
               )}
-            </div>
-
-            {/* Regional Map Preview Card */}
-            <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-md relative overflow-hidden">
-              <div className="absolute -right-10 -bottom-10 opacity-10 pointer-events-none">
-                <MapPin className="w-48 h-48" />
-              </div>
-              <h4 className="font-extrabold text-sm mb-1 text-emerald-300">Bölge Koordinasyon Merkezi</h4>
-              <p className="text-xs text-slate-300 leading-relaxed mb-4">
-                {province.name} ve çevre illerdeki operasyonlar Genel Merkez Bilgi Yönetim Sistemi üzerinden 7/24 denetlenmektedir.
-              </p>
-              <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
-                <span className="text-slate-400">Bölge Sorumlusu</span>
-                <span className="font-bold text-white">İl Koordinasyon Kurulu</span>
-              </div>
             </div>
           </div>
         </div>

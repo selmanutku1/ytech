@@ -64,7 +64,6 @@ export const ScreensaverOverlay: React.FC<ScreensaverOverlayProps> = ({ isOpen, 
   const formattedTime = now.toLocaleTimeString('tr-TR', {
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
   });
 
   const formattedDate = now.toLocaleDateString('tr-TR', {
@@ -122,10 +121,10 @@ export const ScreensaverOverlay: React.FC<ScreensaverOverlayProps> = ({ isOpen, 
         </svg>
       </div>
 
-      {/* Top Subtle Date & Year Row */}
+      {/* Top Subtle Corporate Header Row */}
       <div className="relative z-10 w-full max-w-[1440px] mx-auto px-6 sm:px-12 pt-8 sm:pt-10 flex items-center justify-between text-xs sm:text-sm text-emerald-100/65 font-medium tracking-wide">
         <span>Türkiye Yeşilay Cemiyeti</span>
-        <span className="capitalize tabular-nums">{formattedDate}</span>
+        <span className="tabular-nums">{now.getFullYear()}</span>
       </div>
 
       {/* Central Focal Anchor with Gentle Ambient Drift */}
@@ -155,9 +154,14 @@ export const ScreensaverOverlay: React.FC<ScreensaverOverlayProps> = ({ isOpen, 
           {/* Hairline Separator */}
           <div className="w-20 h-px bg-emerald-400/35 my-7 sm:my-9" />
 
-          {/* Crisp Tabular Digital Clock */}
-          <div className="font-mono tabular-nums text-4xl sm:text-5xl font-semibold tracking-wider text-white/95">
-            {formattedTime}
+          {/* Date & Crisp Tabular Digital Clock (HH:MM) */}
+          <div className="flex flex-col items-center">
+            <div className="text-sm sm:text-base font-medium tracking-[0.06em] text-emerald-200/80 capitalize tabular-nums mb-2.5">
+              {formattedDate}
+            </div>
+            <div className="font-mono tabular-nums text-5xl sm:text-6xl font-semibold tracking-wider text-white/95 leading-none">
+              {formattedTime}
+            </div>
           </div>
 
           {/* Passwordless Direct Return Action */}

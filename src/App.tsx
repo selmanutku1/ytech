@@ -171,7 +171,6 @@ export default function App() {
 
   // Category statistics detail section expansion state
   const [isCategoryDetailExpanded, setIsCategoryDetailExpanded] = useState(false);
-  const categoryDetailRef = useRef<HTMLDivElement>(null);
   const mapSectionRef = useRef<HTMLDivElement>(null);
   const [selectedUyefCountryId, setSelectedUyefCountryId] = useState<string | null>(null);
   const [selectedProvinceMapFocusId, setSelectedProvinceMapFocusId] = useState<string | null>(null);
@@ -184,14 +183,6 @@ export default function App() {
       setIsCategoryDetailExpanded(true);
     }
   };
-
-  useEffect(() => {
-    if (isCategoryDetailExpanded && categoryDetailRef.current) {
-      setTimeout(() => {
-        categoryDetailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }, 50);
-    }
-  }, [isCategoryDetailExpanded, activeCategory]);
 
   const handleSelectProvince = (prov: ProvinceData) => {
     setSelectedProvince(prov);
@@ -693,7 +684,7 @@ export default function App() {
 
             {/* Expandable Category Detailed Statistics & Inspection Section */}
             {isCategoryDetailExpanded && (
-              <div ref={categoryDetailRef} className="shrink-0 pb-6 pt-1">
+              <div className="shrink-0 pb-6 pt-1">
                 <CategoryDetailPanel
                   category={activeCategory}
                   onClose={() => setIsCategoryDetailExpanded(false)}

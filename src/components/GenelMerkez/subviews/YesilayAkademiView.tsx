@@ -18,8 +18,14 @@ import {
   Layers,
   Clock,
   Cpu,
+  MapPin,
+  FilePlus2,
+  ClipboardCheck,
 } from 'lucide-react';
 import { AkademiEgitimTeknolojileriPanel } from './AkademiEgitimTeknolojileriPanel';
+import { AkademiVeriYonetimiPanel } from './AkademiVeriYonetimiPanel';
+import { AkademiFaaliyetGoruntulemePanel } from './AkademiFaaliyetGoruntulemePanel';
+import { AkademiIcerikYonetimiPanel } from './AkademiIcerikYonetimiPanel';
 
 interface CourseItem {
   id: string;
@@ -337,8 +343,14 @@ export const YesilayAkademiView: React.FC<{ subitemId: string; onSelectSubitem: 
   const [selectedDay, setSelectedDay] = useState<string>('all'); // 'all' or '1'-'31'
   const [selectedCourseFilter, setSelectedCourseFilter] = useState<string>('all');
 
+  const [akademiTypePreset, setAkademiTypePreset] = useState<string>('all');
+
   const navTabs = [
+    { id: 'faaliyet_goruntuleme', label: 'Faaliyet Görüntüleme', icon: MapPin },
     { id: 'egitim_teknolojileri', label: 'Eğitim Teknolojileri', icon: Cpu },
+    { id: 'icerik_gelistirme', label: 'İçerik Geliştirme', icon: FilePlus2 },
+    { id: 'icerik_degerlendirme', label: 'İçerik Değerlendirme', icon: ClipboardCheck },
+    { id: 'akademi_egitimleri', label: 'Akademi Eğitimleri', icon: Layers },
     { id: 'kurumsal_egitimler', label: 'Kurumsal Eğitimler', icon: Briefcase },
     { id: 'bireysel_egitimler', label: 'Bireysel Eğitimler', icon: User },
     { id: 'uzmanlik_egitimleri', label: 'Uzmanlık Eğitimleri', icon: Star },
@@ -346,9 +358,22 @@ export const YesilayAkademiView: React.FC<{ subitemId: string; onSelectSubitem: 
     { id: 'webinarlar', label: 'Webinarlar', icon: Video },
   ];
 
-  const isEgitimTeknolojileri = subitemId === 'egitim_teknolojileri';
-  const currentTab = isEgitimTeknolojileri
+  const isFaaliyetGoruntuleme = subitemId === 'faaliyet_goruntuleme';
+  const isEgitimTeknolojileri =
+    subitemId === 'egitim_teknolojileri' || subitemId.startsWith('et_');
+  const isIcerikGelistirme = subitemId === 'icerik_gelistirme';
+  const isIcerikDegerlendirme = subitemId === 'icerik_degerlendirme';
+  const isAkademiEgitimleri = subitemId === 'akademi_egitimleri';
+  const currentTab = isFaaliyetGoruntuleme
+    ? 'faaliyet_goruntuleme'
+    : isEgitimTeknolojileri
     ? 'egitim_teknolojileri'
+    : isIcerikGelistirme
+    ? 'icerik_gelistirme'
+    : isIcerikDegerlendirme
+    ? 'icerik_degerlendirme'
+    : isAkademiEgitimleri
+    ? 'akademi_egitimleri'
     : subitemId in COURSES_DATA
     ? subitemId
     : 'kurumsal_egitimler';
@@ -528,12 +553,13 @@ export const YesilayAkademiView: React.FC<{ subitemId: string; onSelectSubitem: 
           </div>
         </div>
 
-        {/* Right Summary Pill (No application CTA) */}
+        {/* Right Summary Metric */}
         <div className="flex items-center gap-2.5">
-          <div className="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2">
+          <div className="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2 tabular-nums">
             <BarChart3 className="w-4 h-4 text-emerald-700" />
             <span>
-              Toplam {Object.values(COURSES_DATA).flat().reduce((a, b) => a + b.basvuruSayisi, 0).toLocaleString('tr-TR')} Başvuru
+              142.481 Kayıtlı Kullanıcı ·{' '}
+              {Object.values(COURSES_DATA).flat().reduce((a, b) => a + b.basvuruSayisi, 0).toLocaleString('tr-TR')} Başvuru
             </span>
           </div>
         </div>
@@ -570,10 +596,30 @@ export const YesilayAkademiView: React.FC<{ subitemId: string; onSelectSubitem: 
 
       {/* 3. Main Content Area */}
       <div className="flex-1 p-6 overflow-y-auto space-y-6">
-        {isEgitimTeknolojileri ? (
-          <AkademiEgitimTeknolojileriPanel />
+        {isFaaliyetGoruntuleme ? (
+          <AkademiFaaliyetGoruntulemePanel />
+        ) : isEgitimTeknolojileri ? (
+          <AkademiEgitimTeknolojileriPanel
+            activeSubTopicId={subitemId}
+            onSelectSubTopic={onSelectSubitem}
+          />
+        ) : isIcerikGelistirme || isIcerikDegerlendirme ? (
+          <AkademiIcerikYonetimiPanel
+            initialSectionMode={
+              isIcerikGelistirme ? 'icerik_gelistirme' : 'icerik_degerlendirme'
+            }
+          />
+        ) : isAkademiEgitimleri ? (
+          <AkademiVeriYonetimiPanel
+            key={akademiTypePreset}
+            mode="akademi_egitimleri"
+            initialTrainingTypeFilter={akademiTypePreset}
+          />
         ) : (
         <>
+        {currentTab === 'webinarlar' && (
+          <AkademiVeriYonetimiPanel mode="webinarlar" />
+        )}
         {/* Subcategory Header & Search */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -591,15 +637,35 @@ export const YesilayAkademiView: React.FC<{ subitemId: string; onSelectSubitem: 
             </p>
           </div>
 
-          <div className="relative w-full sm:w-72">
-            <input
-              type="text"
-              placeholder="Eğitim, eğitmen veya konu ara..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
-            />
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            {currentTab !== 'webinarlar' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const presetMap: Record<string, string> = {
+                    aile_akademisi: 'Aile Akademisi',
+                    bireysel_egitimler: 'Bireysel Eğitimler',
+                    kurumsal_egitimler: 'Bağımsız Yaşam Eğitimleri',
+                    uzmanlik_egitimleri: 'Sertifika Programları',
+                  };
+                  setAkademiTypePreset(presetMap[currentTab] || 'all');
+                  onSelectSubitem('akademi_egitimleri');
+                }}
+                className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#00473e] border border-emerald-200 text-xs font-bold whitespace-nowrap cursor-pointer"
+              >
+                Akademi Eğitimleri Detay Kayıtları →
+              </button>
+            )}
+            <div className="relative w-full sm:w-64">
+              <input
+                type="text"
+                placeholder="Eğitim, eğitmen veya konu ara..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
+              />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            </div>
           </div>
         </div>
 

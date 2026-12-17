@@ -27,11 +27,13 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
+  Package,
 } from 'lucide-react';
 import { ProvinceData } from '../types';
 import { DistrictStats, getDistrictsForProvince } from '../data/turkeyDistrictsData';
 import { getProvinceCenter } from '../data/turkeyGeoCoords';
 import { ResolvedDistrictGeo, useDistrictGeoLocations } from '../hooks/useDistrictGeoLocations';
+import { formatCurrencyTL } from '../data/bagisSponsorlukData';
 import { hasGoogleMapsApiKey } from './GoogleMapsProvider';
 import { useDataRandomizer } from '../context/RandomizerContext';
 
@@ -202,8 +204,22 @@ export const ProvinceDistrictMapView: React.FC<ProvinceDistrictMapViewProps> = (
   const apiStatus = useApiLoadingStatus();
   const districts = useMemo(() => {
     void randomVersion;
-    return getDistrictsForProvince(province.id);
-  }, [province.id, randomVersion]);
+    const all = getDistrictsForProvince(province.id);
+    if (province.rehapCount > 0) {
+      const REHAB_DISTRICT_MAP: Record<string, string> = {
+        bursa: 'Nilüfer',
+        diyarbakir: 'Sur',
+        kayseri: 'İncesu',
+      };
+      const allowedDistrict = REHAB_DISTRICT_MAP[province.id];
+      if (allowedDistrict) {
+        return all.filter(
+          (d) => d.name.toLocaleLowerCase('tr-TR') === allowedDistrict.toLocaleLowerCase('tr-TR')
+        );
+      }
+    }
+    return all;
+  }, [province.id, province.rehapCount, randomVersion]);
   const provinceCenter = useMemo(() => getProvinceCenter(province.id), [province.id]);
 
   const initialSelectedId = useMemo(() => {
@@ -493,7 +509,7 @@ export const ProvinceDistrictMapView: React.FC<ProvinceDistrictMapViewProps> = (
               {mapAvailable ? (
                 <GoogleMap
                   id="province-district-map"
-                  mapId="DEMO_MAP_ID"
+                  mapId="0123456789abcdef"
                   defaultCenter={provinceCenter}
                   defaultZoom={province.id === 'istanbul' ? 10 : 9}
                   mapTypeId={mapTypeId}
@@ -528,20 +544,20 @@ export const ProvinceDistrictMapView: React.FC<ProvinceDistrictMapViewProps> = (
                       <AdvancedMarker
                         key={dist.id}
                         position={geo.position}
-                        title={`${dist.name} — ${val.toLocaleString('tr-TR')} ${metricMeta.unit}`}
-                        zIndex={isSelected ? Z_INDEX_SELECTED : isHovered ? Z_INDEX_HOVER : dist.isMerkez ? 150 : 50}
-                        onClick={() => handleSelectDistrict(dist.id)}
                       >
                         <div
                           onMouseEnter={() => setHoveredDistrictId(dist.id)}
                           onMouseLeave={() => setHoveredDistrictId(null)}
-                          className={`group relative flex flex-col items-center cursor-pointer transition-transform duration-150 ${
+                          onClick={() => handleSelectDistrict(dist.id)}
+                          style={{ transform: 'translate(-50%, -50%)' }}
+                          className={`group relative flex flex-col items-center cursor-pointer select-none transition-transform duration-150 ${
                             isSelected
                               ? 'scale-110'
                               : isHovered
                                 ? 'scale-105'
                                 : 'hover:scale-105'
                           }`}
+                          title={`${dist.name} — ${val.toLocaleString('tr-TR')} ${metricMeta.unit}`}
                         >
                           <div
                             style={{
@@ -905,6 +921,33 @@ export const ProvinceDistrictMapView: React.FC<ProvinceDistrictMapViewProps> = (
                       </div>
                     );
                   })}
+                </div>
+              </div>
+
+              {/* District Material & Expense Tracking */}
+              <div className="bg-slate-50/90 rounded-2xl p-4 border border-slate-200/70 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-[11px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                    <Package className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{selectedDistrict.name} İlçe Malzeme & Harcama Takibi</span>
+                  </h4>
+                  <span className="text-[11px] font-extrabold text-emerald-800 tabular-nums">
+                    {formatCurrencyTL ? formatCurrencyTL((selectedDistrict.gonulluSayisi * 350 + selectedDistrict.faaliyetSayisi * 1250) % 75000 + 25000) : '45.000 ₺'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                  <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div className="text-[9px] font-bold text-emerald-800 uppercase">Gıda</div>
+                    <div className="font-black text-emerald-950 mt-0.5">35 Koli</div>
+                  </div>
+                  <div className="p-2 rounded-xl bg-blue-50 border border-blue-200">
+                    <div className="text-[9px] font-bold text-blue-800 uppercase">Kırtasiye</div>
+                    <div className="font-black text-blue-950 mt-0.5">80 Paket</div>
+                  </div>
+                  <div className="p-2 rounded-xl bg-purple-50 border border-purple-200">
+                    <div className="text-[9px] font-bold text-purple-800 uppercase">Temizlik</div>
+                    <div className="font-black text-purple-950 mt-0.5">50 Litre</div>
+                  </div>
                 </div>
               </div>
 

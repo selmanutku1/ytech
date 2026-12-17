@@ -63,26 +63,26 @@ export const CompanyDashboard: React.FC<CompanyDashboardProps> = ({
 
         {/* Protocol metrics */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6">
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-xs">
+          <div className="card card-yesilay bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-xs">
             <span className="text-[11px] font-semibold text-slate-400">Aktif Protokoller</span>
             <p className="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">42</p>
           </div>
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-xs">
+          <div className="card card-yesilay bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-xs">
             <span className="text-[11px] font-semibold text-slate-400">Bakanlık Düzeyi</span>
             <p className="text-xl sm:text-2xl font-extrabold text-blue-700 mt-1 tabular-nums">14</p>
           </div>
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-xs">
+          <div className="card card-yesilay bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-xs">
             <span className="text-[11px] font-semibold text-slate-400">Üniversite Ortaklıkları</span>
             <p className="text-xl sm:text-2xl font-extrabold text-purple-700 mt-1 tabular-nums">22</p>
           </div>
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-xs">
+          <div className="card card-yesilay bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-100 shadow-xs">
             <span className="text-[11px] font-semibold text-slate-400">Yenileme Sürecinde</span>
             <p className="text-xl sm:text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">3</p>
           </div>
         </div>
 
         {/* Protocols Table */}
-        <div className="bg-white rounded-2xl border border-slate-100 p-3.5 sm:p-5 shadow-xs">
+        <div className="card card-yesilay bg-white rounded-2xl border border-slate-100 p-3.5 sm:p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="relative w-full sm:flex-1 sm:min-w-[240px]">
               <input
@@ -90,14 +90,14 @@ export const CompanyDashboard: React.FC<CompanyDashboardProps> = ({
                 placeholder="Kurum adı, protokol konusu veya no ara..."
                 value={protocolSearch}
                 onChange={(e) => setProtocolSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="form-control form-control-yesilay w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             </div>
             <select
               value={protocolStatus}
               onChange={(e) => setProtocolStatus(e.target.value)}
-              className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="form-select form-select-yesilay w-auto text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               <option value="all">Tüm Durumlar</option>
               <option value="Aktif">Aktif</option>
@@ -106,8 +106,8 @@ export const CompanyDashboard: React.FC<CompanyDashboardProps> = ({
             </select>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-100">
-            <table className="w-full text-left text-xs">
+          <div className="table-responsive overflow-x-auto rounded-xl border border-slate-100">
+            <table className="table table-hover table-yesilay align-middle w-full text-left text-xs mb-0">
               <thead className="bg-slate-50/80 text-slate-600 font-bold border-b border-slate-200/60">
                 <tr>
                   <th className="py-3 px-4">Protokol No</th>
@@ -192,7 +192,11 @@ export const CompanyDashboard: React.FC<CompanyDashboardProps> = ({
       </div>
 
       {/* Highlights Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6">
+      <div
+        className={`grid gap-3 sm:gap-4 mb-5 sm:mb-6 ${
+          company.genelMudur ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3'
+        }`}
+      >
         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs font-semibold">Toplam Kadro</span>
@@ -226,16 +230,18 @@ export const CompanyDashboard: React.FC<CompanyDashboardProps> = ({
           </span>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-semibold">Genel Müdür</span>
-            <Building className="w-4 h-4 text-amber-600" />
+        {company.genelMudur && (
+          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
+            <div className="flex items-center justify-between text-slate-400">
+              <span className="text-xs font-semibold">Genel Müdür</span>
+              <Building className="w-4 h-4 text-amber-600" />
+            </div>
+            <p className="text-base font-extrabold text-slate-900 mt-2 truncate">{company.genelMudur}</p>
+            <span className="text-[10px] text-slate-500 font-medium mt-1 inline-block">
+              İcra Kurulu Üyesi
+            </span>
           </div>
-          <p className="text-base font-extrabold text-slate-900 mt-2 truncate">{company.genelMudur}</p>
-          <span className="text-[10px] text-slate-500 font-medium mt-1 inline-block">
-            İcra Kurulu Üyesi
-          </span>
-        </div>
+        )}
       </div>
 
       {/* Description & Departments */}

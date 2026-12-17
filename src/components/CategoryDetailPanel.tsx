@@ -60,6 +60,7 @@ import {
 import { YedamDanisanVerileriPanel } from './YedamDanisanVerileriPanel';
 import { KampIstatistikleriPanel } from './KampIstatistikleriPanel';
 import { UyefOzetRaporPanel } from './UyefOzetRaporPanel';
+import { RehabVeriKalemleriPanel } from './Rehab/RehabVeriKalemleriPanel';
 import { 
   LOCATION_IMAGES, 
   PROVINCE_IMAGE_COUNTS, 
@@ -160,9 +161,9 @@ export const CategoryDetailPanel: React.FC<CategoryDetailPanelProps> = ({
           accentColor: '#ea580c',
           countLabel: '3 Yataklı Merkez (150 Yatak)',
           kpis: [
-            { label: 'Yataklı Merkez', value: '3 Kampüs', sub: 'Bursa, İstanbul, Ankara', icon: Building, trend: '3 İlde' },
+            { label: 'Yataklı Merkez', value: '3 Kampüs', sub: 'Kayseri, Diyarbakır, Bursa', icon: Building, trend: '3 İlde' },
             { label: 'Toplam Yatak', value: '150 Yatak', sub: 'Tam teşekküllü konaklama', icon: Users, trend: 'Kapasite' },
-            { label: 'Doluluk Oranı', value: '%88.5', sub: 'Yıl geneli ortalama', icon: TrendingUp, trend: 'Dinamik' },
+            { label: 'Doluluk Oranı', value: '%88.7', sub: 'Yıl geneli ortalama', icon: TrendingUp, trend: 'Dinamik' },
             { label: 'Program Süresi', value: '6 - 9 Ay', sub: 'Kişiye özel iyileşme planı', icon: Calendar, trend: 'Kapsamlı' },
           ],
         };
@@ -661,45 +662,8 @@ export const CategoryDetailPanel: React.FC<CategoryDetailPanelProps> = ({
           )}
 
           {category === 'rehap' && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="bg-orange-50/60 rounded-2xl p-5 border border-orange-200/60">
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-sm font-extrabold text-slate-800">Bursa REHAB Merkezi</h4>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-orange-100 text-orange-800">40 Yatak</span>
-                </div>
-                <p className="text-xs text-slate-600 mb-3">Doğal tarım ve sera alanları, spor salonu, ahşap atölyesi ve bireysel/grup terapi salonları ile donatılmıştır.</p>
-                <div className="text-xs space-y-1.5 text-slate-700">
-                  <div className="flex justify-between"><span>Yerleşke:</span><strong className="text-slate-900">Nilüfer / Bursa</strong></div>
-                  <div className="flex justify-between"><span>Doluluk Oranı:</span><strong className="text-orange-700 font-extrabold">%92</strong></div>
-                  <div className="flex justify-between"><span>Klinik Sorumlu:</span><strong className="text-slate-900">Uzm. Dr. Melis Kaya</strong></div>
-                </div>
-              </div>
-
-              <div className="bg-orange-50/60 rounded-2xl p-5 border border-orange-200/60">
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-sm font-extrabold text-slate-800">İstanbul REHAB Merkezi</h4>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-orange-100 text-orange-800">60 Yatak</span>
-                </div>
-                <p className="text-xs text-slate-600 mb-3">Orman içi geniş yerleşkesi, müzik ve resim atölyeleri, kütüphane ve iş edindirme birimleriyle en yüksek kapasiteli merkezdir.</p>
-                <div className="text-xs space-y-1.5 text-slate-700">
-                  <div className="flex justify-between"><span>Yerleşke:</span><strong className="text-slate-900">Beykoz / İstanbul</strong></div>
-                  <div className="flex justify-between"><span>Doluluk Oranı:</span><strong className="text-orange-700 font-extrabold">%88</strong></div>
-                  <div className="flex justify-between"><span>Klinik Sorumlu:</span><strong className="text-slate-900">Doç. Dr. Serdar Demir</strong></div>
-                </div>
-              </div>
-
-              <div className="bg-orange-50/60 rounded-2xl p-5 border border-orange-200/60">
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-sm font-extrabold text-slate-800">Ankara REHAB Merkezi</h4>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-orange-100 text-orange-800">50 Yatak</span>
-                </div>
-                <p className="text-xs text-slate-600 mb-3">İç Anadolu ve çevre illere hizmet veren hidroterapi, fitoterapi bahçesi ve mesleki sertifikasyon sınıflarına sahip kampüs.</p>
-                <div className="text-xs space-y-1.5 text-slate-700">
-                  <div className="flex justify-between"><span>Yerleşke:</span><strong className="text-slate-900">Gölbaşı / Ankara</strong></div>
-                  <div className="flex justify-between"><span>Doluluk Oranı:</span><strong className="text-orange-700 font-extrabold">%85</strong></div>
-                  <div className="flex justify-between"><span>Klinik Sorumlu:</span><strong className="text-slate-900">Uzm. Psk. Canan Özkan</strong></div>
-                </div>
-              </div>
+            <div className="space-y-6">
+              <RehabVeriKalemleriPanel onSelectProvince={onSelectProvince} />
             </div>
           )}
 

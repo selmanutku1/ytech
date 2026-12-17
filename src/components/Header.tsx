@@ -136,7 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
   const hasMatches = searchResults.cities.length > 0 || searchResults.countries.length > 0;
 
   return (
-    <header className="no-print h-14 sm:h-18 bg-white border-b border-slate-100 px-3 sm:px-6 flex items-center justify-between gap-2 z-40 sticky top-0 shadow-xs shrink-0">
+    <header className="navbar navbar-light no-print h-14 sm:h-18 bg-white border-b border-slate-100 px-3 sm:px-6 flex items-center justify-between gap-2 z-40 sticky top-0 shadow-xs shrink-0 flex-nowrap">
       {/* Left: Mobile Drawer Toggle + Yeşilay Logo & Title */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         {onOpenMobileMenu && (
@@ -213,7 +213,7 @@ export const Header: React.FC<HeaderProps> = ({
                         }
                       }
                     }}
-                    className="w-full sm:w-72 md:w-80 pl-9 pr-8 py-2 sm:py-1.5 text-xs bg-slate-50 border border-emerald-300 rounded-xl sm:rounded-full focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-800 font-semibold"
+                    className="form-control form-control-yesilay w-full sm:w-72 md:w-80 pl-9 pr-8 py-2 sm:py-1.5 text-xs bg-slate-50 border border-emerald-300 rounded-xl sm:rounded-full focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-800 font-semibold"
                   />
                   <Search className="w-4 h-4 text-emerald-600 absolute left-3" />
                   <button
@@ -231,7 +231,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                 {/* Live Letter-by-Letter Autocomplete Popover */}
                 {isSearchDropdownOpen && searchTerm.trim().length > 0 && (
-                  <div className="mt-2 sm:absolute sm:right-0 sm:w-96 w-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="card card-yesilay mt-2 sm:absolute sm:right-0 sm:w-96 w-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 animate-in fade-in slide-in-from-top-1 duration-150">
                     {!hasMatches ? (
                       <div className="p-4 text-center text-xs text-slate-500 font-medium">
                         &ldquo;{searchTerm}&rdquo; ile eşleşen şehir veya ülke bulunamadı.
@@ -386,7 +386,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {showNotifications && (
-            <div className="fixed inset-x-3 top-15 sm:absolute sm:inset-auto sm:right-0 sm:mt-2 sm:w-80 bg-white rounded-xl shadow-xl border border-slate-100 py-3 z-50">
+            <div className="card card-yesilay fixed inset-x-3 top-15 sm:absolute sm:inset-auto sm:right-0 sm:mt-2 sm:w-80 bg-white rounded-xl shadow-xl border border-slate-100 py-3 z-50">
               <div className="px-4 pb-2 border-b border-slate-100 flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-800">Bildirimler (3)</span>
                 <span className="text-[10px] text-emerald-600 font-semibold cursor-pointer hover:underline">
@@ -428,7 +428,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {showScreensaverMenu && (
-              <div className="absolute right-0 mt-2 w-60 bg-white rounded-xl shadow-xl border border-slate-100 p-3 z-50 space-y-3">
+              <div className="card card-yesilay absolute right-0 mt-2 w-60 bg-white rounded-xl shadow-xl border border-slate-100 p-3 z-50 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="text-xs font-bold text-slate-800">Ekran Koruyucu</span>
                   <span className="text-[11px] font-medium text-slate-400">Şifresiz</span>
@@ -440,7 +440,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setShowScreensaverMenu(false);
                     onTriggerScreensaver();
                   }}
-                  className="w-full py-2 px-3 rounded-lg bg-[#00473e] hover:bg-[#00362f] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                  className="btn btn-yesilay w-full py-2 px-3 rounded-lg bg-[#00473e] hover:bg-[#00362f] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Şimdi Başlat
                 </button>
@@ -525,11 +525,11 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {showUserMenu && (
-            <div className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-24px)] bg-white rounded-xl shadow-xl border border-slate-100 py-2 z-50">
+            <div className="card card-yesilay absolute right-0 mt-2 w-56 max-w-[calc(100vw-24px)] bg-white rounded-xl shadow-xl border border-slate-100 py-2 z-50">
               <div className="px-4 py-2 border-b border-slate-100">
                 <p className="text-xs font-bold text-slate-800">Selman Utku Marmara</p>
                 <p className="text-[11px] text-slate-500">Sistem Yöneticisi</p>
-                <span className="inline-block mt-1 px-2 py-0.5 text-[9px] font-semibold bg-emerald-100 text-emerald-800 rounded-full">
+                <span className="badge inline-block mt-1 px-2 py-0.5 text-[9px] font-semibold bg-emerald-100 text-emerald-800 rounded-full">
                   Genel Merkez Yetkilisi
                 </span>
               </div>

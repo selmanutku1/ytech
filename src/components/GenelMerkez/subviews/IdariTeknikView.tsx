@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Building2,
   Car,
@@ -22,7 +22,22 @@ import {
   ArrowUpRight,
   Boxes,
   MapPin,
+  X,
+  ChevronRight,
+  Calendar,
+  UserCheck,
+  Layers,
+  ArrowRight,
+  CircleDot,
+  Ruler,
+  Wallet,
 } from 'lucide-react';
+import {
+  PROJECT_STAGES,
+  ProjeTuru,
+  TADILAT_KURULUM_PROJELERI,
+  TadilatKurulumProjesi,
+} from '../../../data/insaiProjelerData';
 
 interface IdariOperasyonRecord {
   id: string;
@@ -164,7 +179,7 @@ const TEKNIK_ISLER: TeknikIsRecord[] = [
     id: 'TKN-206',
     isTanimi: 'Çatı Tipi Güneş Enerjisi (GES) Verimlilik ve İzleme Entegrasyonu',
     kategori: 'Elektrik & Enerji',
-    lokasyon: 'Bursa & Düzce REHAB/Kamp Tesisleri',
+    lokasyon: 'Bursa & Kayseri REHAB Tesisleri',
     sorumluEkip: 'Enerji Yönetimi Birimi',
     oncelik: 'Planlı',
     ilerleme: 45,
@@ -442,11 +457,23 @@ export const IdariTeknikView: React.FC<IdariTeknikViewProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('Tümü');
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('all');
+  const [showProjectsDetail, setShowProjectsDetail] = useState(false);
+  const [selectedProjectCode, setSelectedProjectCode] = useState<string>(
+    TADILAT_KURULUM_PROJELERI[0].kod
+  );
+  const [projectTypeFilter, setProjectTypeFilter] = useState<'Tümü' | ProjeTuru>('Tümü');
+  const [projectStageFilter, setProjectStageFilter] = useState<number | null>(null);
+  const [projectSearch, setProjectSearch] = useState('');
+  const projectsPanelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setSearchTerm('');
     setCategoryFilter('Tümü');
     setSelectedWarehouseId('all');
+    setShowProjectsDetail(false);
+    setProjectTypeFilter('Tümü');
+    setProjectStageFilter(null);
+    setProjectSearch('');
   }, [subitemId]);
 
   // 1B. İDARİ İŞLER BİRİMİ -> DEPO & STOK VERİLERİ
@@ -623,7 +650,7 @@ export const IdariTeknikView: React.FC<IdariTeknikViewProps> = ({
         </div>
 
         {/* Inventory Table */}
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs mb-6">
+        <div className="card card-yesilay bg-white rounded-2xl border border-slate-100 p-5 shadow-xs mb-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
             <div>
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -640,7 +667,7 @@ export const IdariTeknikView: React.FC<IdariTeknikViewProps> = ({
                 placeholder="Stok kodu, ürün veya depo ara..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
+                className="form-control form-control-yesilay w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
               />
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
             </div>
@@ -663,8 +690,8 @@ export const IdariTeknikView: React.FC<IdariTeknikViewProps> = ({
             ))}
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="table-responsive overflow-x-auto">
+            <table className="table table-hover table-yesilay align-middle w-full text-left text-xs mb-0">
               <thead className="bg-slate-50 font-bold text-slate-600 border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Stok Kodu</th>
@@ -901,7 +928,7 @@ export const IdariTeknikView: React.FC<IdariTeknikViewProps> = ({
         </div>
 
         {/* Operations Table */}
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs mb-6">
+        <div className="card card-yesilay bg-white rounded-2xl border border-slate-100 p-5 shadow-xs mb-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
             <div>
               <h3 className="text-sm font-bold text-slate-900">İdari İşler Operasyon ve Hizmet Takibi</h3>
@@ -913,7 +940,7 @@ export const IdariTeknikView: React.FC<IdariTeknikViewProps> = ({
                 placeholder="Hizmet, sorumlu veya lokasyon ara..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
+                className="form-control form-control-yesilay w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
               />
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
             </div>
@@ -936,8 +963,8 @@ export const IdariTeknikView: React.FC<IdariTeknikViewProps> = ({
             ))}
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="table-responsive overflow-x-auto">
+            <table className="table table-hover table-yesilay align-middle w-full text-left text-xs mb-0">
               <thead className="bg-slate-50 font-bold text-slate-600 border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Kod</th>
@@ -1074,25 +1101,54 @@ export const IdariTeknikView: React.FC<IdariTeknikViewProps> = ({
             <span className="text-[11px] font-semibold">Aktif Teknik İş Emri</span>
             <Wrench className="w-4 h-4 text-teal-600" />
           </div>
-          <p className="text-2xl font-extrabold text-[#00473e] mt-2">34 İş Emri</p>
+          <p className="text-2xl font-extrabold text-[#00473e] mt-2 tabular-nums">34 İş Emri</p>
           <span className="text-[10px] text-emerald-600 font-bold mt-1 block">28 tamamlandı · 6 devam ediyor</span>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
+        <button
+          type="button"
+          onClick={() => {
+            const nextState = !showProjectsDetail;
+            setShowProjectsDetail(nextState);
+            if (nextState) {
+              requestAnimationFrame(() => {
+                projectsPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              });
+            }
+          }}
+          aria-expanded={showProjectsDetail}
+          className={`text-left p-4 rounded-2xl border transition-all cursor-pointer group ${
+            showProjectsDetail
+              ? 'bg-amber-50/60 border-amber-400 ring-2 ring-amber-200/70 shadow-sm'
+              : 'bg-white border-slate-100 hover:border-amber-300 hover:shadow-md shadow-xs'
+          }`}
+        >
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-[11px] font-semibold">Devam Eden Tadilat & Kurulum</span>
+            <span className="text-[11px] font-semibold text-slate-500">Devam Eden Tadilat & Kurulum</span>
             <HardHat className="w-4 h-4 text-amber-600" />
           </div>
-          <p className="text-2xl font-extrabold text-amber-600 mt-2">11 Proje</p>
-          <span className="text-[10px] text-amber-700 font-semibold mt-1 block">Yeni YEDAM, Şube ve Kampüs</span>
-        </div>
+          <p className="text-2xl font-extrabold text-amber-600 mt-2 tabular-nums">
+            {TADILAT_KURULUM_PROJELERI.length} Proje
+          </p>
+          <div className="flex items-center justify-between gap-2 mt-1">
+            <span className="text-[10px] text-amber-700 font-semibold truncate">
+              Yeni YEDAM, Şube ve Kampüs
+            </span>
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-700 group-hover:text-amber-900 whitespace-nowrap shrink-0">
+              <span>{showProjectsDetail ? 'Kapat' : 'Detayları Gör'}</span>
+              <ChevronRight
+                className={`w-3 h-3 transition-transform ${showProjectsDetail ? 'rotate-90' : ''}`}
+              />
+            </span>
+          </div>
+        </button>
 
         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-semibold">Periyodik Bakım Uyumluluğu</span>
             <Thermometer className="w-4 h-4 text-blue-600" />
           </div>
-          <p className="text-2xl font-extrabold text-blue-700 mt-2">%98.5</p>
+          <p className="text-2xl font-extrabold text-blue-700 mt-2 tabular-nums">%98.5</p>
           <span className="text-[10px] text-blue-600 font-semibold mt-1 block">HVAC, Asansör, Jeneratör & UPS</span>
         </div>
 
@@ -1101,10 +1157,535 @@ export const IdariTeknikView: React.FC<IdariTeknikViewProps> = ({
             <span className="text-[11px] font-semibold">Yıllık Enerji Tasarrufu</span>
             <Zap className="w-4 h-4 text-emerald-600" />
           </div>
-          <p className="text-2xl font-extrabold text-emerald-700 mt-2">%18.4</p>
+          <p className="text-2xl font-extrabold text-emerald-700 mt-2 tabular-nums">%18.4</p>
           <span className="text-[10px] text-emerald-600 font-semibold mt-1 block">LED dönüşüm ve akıllı otomasyon</span>
         </div>
       </div>
+
+      {/* Expandable 11 Active Renovation & Installation Projects Detail Panel */}
+      {showProjectsDetail && (() => {
+        const projectTypes: ('Tümü' | ProjeTuru)[] = ['Tümü', 'YEDAM', 'Şube & Gençlik', 'Kampüs & REHAB'];
+        const filteredProjects = TADILAT_KURULUM_PROJELERI.filter((p) => {
+          const matchesType = projectTypeFilter === 'Tümü' || p.tur === projectTypeFilter;
+          const matchesStage = projectStageFilter === null || p.asamaIndex === projectStageFilter;
+          const q = projectSearch.toLowerCase().trim();
+          const matchesSearch =
+            !q ||
+            p.ad.toLowerCase().includes(q) ||
+            p.kod.toLowerCase().includes(q) ||
+            p.lokasyon.toLowerCase().includes(q) ||
+            p.asama.toLowerCase().includes(q) ||
+            p.sorumlu.toLowerCase().includes(q);
+          return matchesType && matchesStage && matchesSearch;
+        });
+
+        const activeProject: TadilatKurulumProjesi | undefined =
+          filteredProjects.find((p) => p.kod === selectedProjectCode) ?? filteredProjects[0];
+
+        const totalBudgetM = TADILAT_KURULUM_PROJELERI.reduce((acc, p) => acc + p.butceM, 0);
+        const avgProgress =
+          TADILAT_KURULUM_PROJELERI.reduce((acc, p) => acc + p.ilerleme, 0) /
+          TADILAT_KURULUM_PROJELERI.length;
+        const nearDeliveryCount = TADILAT_KURULUM_PROJELERI.filter((p) => p.asamaIndex >= 5).length;
+
+        const getStatusBadgeStyle = (durum: TadilatKurulumProjesi['durum']) => {
+          if (durum === 'Son Aşama') return 'bg-emerald-50 text-emerald-800 border border-emerald-200';
+          if (durum === 'Hızlandırıldı') return 'bg-teal-50 text-teal-800 border border-teal-200';
+          if (durum === 'Kritik Takip') return 'bg-rose-50 text-rose-800 border border-rose-200';
+          return 'bg-amber-50 text-amber-800 border border-amber-200';
+        };
+
+        const getTypeBadgeStyle = (tur: ProjeTuru) => {
+          if (tur === 'YEDAM') return 'bg-teal-50 text-teal-800 border border-teal-200';
+          if (tur === 'Şube & Gençlik') return 'bg-[#FBEAF2] text-[#80305C] border border-[#E6B8CE]';
+          return 'bg-slate-100 text-slate-700 border border-slate-200';
+        };
+
+        return (
+          <div
+            ref={projectsPanelRef}
+            className="bg-white rounded-2xl border border-amber-200 shadow-sm mb-6 overflow-hidden"
+          >
+            {/* Panel Header */}
+            <div className="px-5 py-4 bg-gradient-to-r from-amber-50/90 via-white to-white border-b border-amber-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <HardHat className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-base font-extrabold text-slate-900">
+                      Devam Eden Tadilat & Kurulum Projeleri ({TADILAT_KURULUM_PROJELERI.length} Proje)
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">
+                      Canlı Aşama Takibi
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Keşiften geçici kabule kadar tüm YEDAM, Şube, Gençlik Merkezi ve Kampüs projelerinin güncel aşama durumları
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-4 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-semibold block">Ort. İlerleme</span>
+                    <span className="font-extrabold text-[#00473e] tabular-nums">
+                      %{avgProgress.toFixed(1)}
+                    </span>
+                  </div>
+                  <div className="w-px h-6 bg-slate-200" />
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-semibold block">Toplam Bütçe</span>
+                    <span className="font-extrabold text-slate-900 tabular-nums">
+                      {totalBudgetM.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} M ₺
+                    </span>
+                  </div>
+                  <div className="w-px h-6 bg-slate-200" />
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-semibold block">İnce İş / Teslim</span>
+                    <span className="font-extrabold text-emerald-700 tabular-nums">
+                      {nearDeliveryCount} Proje
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowProjectsDetail(false)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Kapat</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 6-Stage Pipeline Overview */}
+            <div className="px-5 py-3.5 bg-slate-50/70 border-b border-slate-100">
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Aşamalara Göre Proje Dağılımı (Filtrelemek için aşamaya tıklayın)</span>
+                </span>
+                {projectStageFilter !== null && (
+                  <button
+                    type="button"
+                    onClick={() => setProjectStageFilter(null)}
+                    className="text-[11px] font-bold text-amber-700 hover:text-amber-900 cursor-pointer whitespace-nowrap"
+                  >
+                    Aşama Filtresini Temizle
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                {PROJECT_STAGES.map((stage) => {
+                  const count = TADILAT_KURULUM_PROJELERI.filter(
+                    (p) => p.asamaIndex === stage.index
+                  ).length;
+                  const isSelected = projectStageFilter === stage.index;
+                  return (
+                    <button
+                      key={stage.index}
+                      type="button"
+                      onClick={() =>
+                        setProjectStageFilter(isSelected ? null : stage.index)
+                      }
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#00473e] text-white border-[#00473e] shadow-xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-amber-300 hover:bg-amber-50/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span
+                          className={`text-[10px] font-bold tabular-nums ${
+                            isSelected ? 'text-emerald-200' : 'text-slate-400'
+                          }`}
+                        >
+                          Aşama {stage.index}
+                        </span>
+                        <span
+                          className={`text-xs font-extrabold tabular-nums px-1.5 py-0.5 rounded-md ${
+                            isSelected
+                              ? 'bg-white/15 text-white'
+                              : count > 0
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-100 text-slate-400'
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      </div>
+                      <p
+                        className={`text-[11px] font-bold mt-1 truncate ${
+                          isSelected ? 'text-white' : 'text-slate-800'
+                        }`}
+                      >
+                        {stage.shortLabel}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Filter & Search Bar */}
+            <div className="px-5 py-3 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {projectTypes.map((type) => {
+                  const typeCount =
+                    type === 'Tümü'
+                      ? TADILAT_KURULUM_PROJELERI.length
+                      : TADILAT_KURULUM_PROJELERI.filter((p) => p.tur === type).length;
+                  const active = projectTypeFilter === type;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setProjectTypeFilter(type)}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        active
+                          ? 'bg-[#00473e] text-white shadow-xs'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {type} ({typeCount})
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative w-full md:w-72">
+                <input
+                  type="text"
+                  placeholder="Proje adı, il, aşama veya sorumlu ara..."
+                  value={projectSearch}
+                  onChange={(e) => setProjectSearch(e.target.value)}
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-amber-500"
+                />
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+              </div>
+            </div>
+
+            {/* Master-Detail Body */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
+              {/* Left: 11 Projects List */}
+              <div className="lg:col-span-7 divide-y divide-slate-100 max-h-[640px] overflow-y-auto">
+                {filteredProjects.length === 0 ? (
+                  <div className="p-8 text-center">
+                    <p className="text-sm font-bold text-slate-700">
+                      Seçilen filtrelere uygun proje bulunamadı.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProjectTypeFilter('Tümü');
+                        setProjectStageFilter(null);
+                        setProjectSearch('');
+                      }}
+                      className="mt-2 text-xs font-bold text-amber-700 hover:underline cursor-pointer"
+                    >
+                      Tüm 11 projeyi göster
+                    </button>
+                  </div>
+                ) : (
+                  filteredProjects.map((project) => {
+                    const isSelected = activeProject?.kod === project.kod;
+                    return (
+                      <button
+                        key={project.kod}
+                        type="button"
+                        onClick={() => setSelectedProjectCode(project.kod)}
+                        className={`w-full text-left px-5 py-3.5 transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-amber-50/70 border-l-4 border-l-amber-500'
+                            : 'hover:bg-slate-50/80 border-l-4 border-l-transparent'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                data-no-randomize="true"
+                                className="font-mono text-[10px] font-bold text-slate-400"
+                              >
+                                {project.kod}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${getTypeBadgeStyle(
+                                  project.tur
+                                )}`}
+                              >
+                                {project.tur}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${getStatusBadgeStyle(
+                                  project.durum
+                                )}`}
+                              >
+                                {project.durum}
+                              </span>
+                            </div>
+
+                            <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 mt-1 leading-snug">
+                              {project.ad}
+                            </h4>
+
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 mt-1">
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="w-3 h-3 text-slate-400" />
+                                {project.lokasyon}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <Calendar className="w-3 h-3 text-slate-400" />
+                                <span data-no-randomize="true">Teslim: {project.hedefTeslim}</span>
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <span className="text-base font-extrabold text-[#00473e] tabular-nums block">
+                              %{project.ilerleme}
+                            </span>
+                            <span className="text-[10px] font-semibold text-slate-500 tabular-nums">
+                              {project.butceM.toLocaleString('tr-TR', { minimumFractionDigits: 1 })} M ₺
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* 6-Segment Mini Stage Bar */}
+                        <div className="mt-2.5 flex items-center justify-between gap-3">
+                          <div className="flex-1 flex items-center gap-1">
+                            {PROJECT_STAGES.map((st) => {
+                              const done = st.index < project.asamaIndex;
+                              const current = st.index === project.asamaIndex;
+                              return (
+                                <div
+                                  key={st.index}
+                                  title={`Aşama ${st.index}: ${st.label}`}
+                                  className={`h-1.5 flex-1 rounded-full ${
+                                    done
+                                      ? 'bg-emerald-500'
+                                      : current
+                                      ? 'bg-amber-500'
+                                      : 'bg-slate-200'
+                                  }`}
+                                />
+                              );
+                            })}
+                          </div>
+                          <span className="text-[10px] font-bold text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                            Aşama {project.asamaIndex}/6 · {project.asama}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Right: Selected Project Stage & Field Detail Inspector */}
+              {activeProject && (
+                <div className="lg:col-span-5 p-5 bg-slate-50/40 max-h-[640px] overflow-y-auto">
+                  <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-200">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          data-no-randomize="true"
+                          className="font-mono text-[11px] font-bold text-slate-500"
+                        >
+                          {activeProject.kod}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${getTypeBadgeStyle(
+                            activeProject.tur
+                          )}`}
+                        >
+                          {activeProject.tur}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${getStatusBadgeStyle(
+                            activeProject.durum
+                          )}`}
+                        >
+                          {activeProject.durum}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-extrabold text-slate-900 mt-1.5 leading-snug">
+                        {activeProject.ad}
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-amber-600" />
+                        <span>{activeProject.lokasyon}</span>
+                        <span className="text-slate-300">·</span>
+                        <span>{activeProject.kategori}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Key Project Specs Grid */}
+                  <div className="grid grid-cols-2 gap-2.5 my-3.5">
+                    <div className="bg-white p-2.5 rounded-xl border border-slate-200/80">
+                      <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                        <Wallet className="w-3 h-3 text-emerald-600" />
+                        <span>Bütçe / Hak Ediş</span>
+                      </div>
+                      <p className="text-xs font-extrabold text-slate-900 mt-1 tabular-nums">
+                        {activeProject.harcananM.toLocaleString('tr-TR', { minimumFractionDigits: 1 })} /{' '}
+                        {activeProject.butceM.toLocaleString('tr-TR', { minimumFractionDigits: 1 })} M ₺
+                      </p>
+                    </div>
+                    <div className="bg-white p-2.5 rounded-xl border border-slate-200/80">
+                      <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                        <Ruler className="w-3 h-3 text-teal-600" />
+                        <span>Kapalı / Uygulama Alanı</span>
+                      </div>
+                      <p className="text-xs font-extrabold text-slate-900 mt-1 tabular-nums">
+                        {activeProject.alanM2.toLocaleString('tr-TR')} m²
+                      </p>
+                    </div>
+                    <div className="bg-white p-2.5 rounded-xl border border-slate-200/80">
+                      <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                        <UserCheck className="w-3 h-3 text-amber-600" />
+                        <span>Proje Sorumlusu</span>
+                      </div>
+                      <p className="text-xs font-bold text-slate-800 mt-1 truncate">
+                        {activeProject.sorumlu}
+                      </p>
+                    </div>
+                    <div className="bg-white p-2.5 rounded-xl border border-slate-200/80">
+                      <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                        <Calendar className="w-3 h-3 text-blue-600" />
+                        <span>Başlangıç → Hedef Teslim</span>
+                      </div>
+                      <p
+                        data-no-randomize="true"
+                        className="text-[11px] font-bold text-slate-800 mt-1 tabular-nums"
+                      >
+                        {activeProject.baslangic} → {activeProject.hedefTeslim}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Current Site Status & Next Milestone */}
+                  <div className="space-y-2 mb-4">
+                    <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3">
+                      <span className="text-[10px] font-extrabold text-amber-800 uppercase tracking-wide block">
+                        Güncel Saha Durumu
+                      </span>
+                      <p className="text-xs text-amber-950 mt-1 leading-relaxed">
+                        {activeProject.sonIslem}
+                      </p>
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-start gap-2">
+                      <ArrowRight className="w-3.5 h-3.5 text-teal-700 mt-0.5 shrink-0" />
+                      <div>
+                        <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wide block">
+                          Sıradaki Kilometre Taşı · Yüklenici: {activeProject.yuklenici}
+                        </span>
+                        <p className="text-xs font-medium text-slate-800 mt-0.5 leading-relaxed">
+                          {activeProject.sonrakiAdim}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 6-Stage Vertical Milestone Stepper */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2.5">
+                      <h5 className="text-xs font-extrabold text-slate-800">
+                        Proje Aşama Takvimi (6 Adım)
+                      </h5>
+                      <span className="text-xs font-extrabold text-[#00473e] tabular-nums">
+                        Genel İlerleme: %{activeProject.ilerleme}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      {PROJECT_STAGES.map((stage) => {
+                        const detail = activeProject.asamaNotlari.find(
+                          (n) => n.stageIndex === stage.index
+                        );
+                        const isCompleted = stage.index < activeProject.asamaIndex;
+                        const isCurrent = stage.index === activeProject.asamaIndex;
+
+                        return (
+                          <div
+                            key={stage.index}
+                            className={`p-2.5 rounded-xl border transition-colors ${
+                              isCurrent
+                                ? 'bg-amber-50 border-amber-300 shadow-xs'
+                                : isCompleted
+                                ? 'bg-white border-emerald-200/80'
+                                : 'bg-white/60 border-slate-200/70 opacity-75'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                {isCompleted ? (
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                ) : isCurrent ? (
+                                  <CircleDot className="w-4 h-4 text-amber-600 shrink-0" />
+                                ) : (
+                                  <Clock className="w-4 h-4 text-slate-400 shrink-0" />
+                                )}
+                                <span
+                                  className={`text-xs font-bold truncate ${
+                                    isCurrent
+                                      ? 'text-amber-950'
+                                      : isCompleted
+                                      ? 'text-slate-900'
+                                      : 'text-slate-500'
+                                  }`}
+                                >
+                                  {stage.index}. {stage.label}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {detail?.tarih && (
+                                  <span
+                                    data-no-randomize="true"
+                                    className="text-[10px] font-semibold text-slate-500"
+                                  >
+                                    {detail.tarih}
+                                  </span>
+                                )}
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold ${
+                                    isCompleted
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : isCurrent
+                                      ? 'bg-amber-200 text-amber-950'
+                                      : 'bg-slate-100 text-slate-500'
+                                  }`}
+                                >
+                                  {isCompleted ? 'Tamamlandı' : isCurrent ? 'Aktif Aşama' : 'Planlandı'}
+                                </span>
+                              </div>
+                            </div>
+                            {detail?.not && (
+                              <p
+                                className={`text-[11px] mt-1 pl-6 leading-snug ${
+                                  isCurrent ? 'text-amber-900 font-medium' : 'text-slate-600'
+                                }`}
+                              >
+                                {detail.not}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Technical Works Table */}
       <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs mb-6">

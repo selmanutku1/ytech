@@ -21,6 +21,7 @@ import {
   Users,
   Activity,
   HeartHandshake,
+  HeartPulse,
   BookOpen,
   Building2,
   UserCheck,
@@ -74,6 +75,14 @@ import { useDistrictGeoLocations } from '../hooks/useDistrictGeoLocations';
 import { hasGoogleMapsApiKey } from './GoogleMapsProvider';
 import { useDataRandomizer } from '../context/RandomizerContext';
 import { normalizeTurkish, searchCitiesAndCountries } from '../utils/mapSearch';
+import {
+  DistrictMetricKey,
+  DistrictStatDetailView,
+  ProvinceMetricKey,
+  ProvinceStatDetailView,
+  UyefMetricKey,
+  UyefStatDetailView,
+} from './MapStatDetailView';
 
 interface TurkeyMapProps {
   activeCategory: MainNavCategory;
@@ -197,6 +206,10 @@ const MapCameraController: React.FC<MapCameraControllerProps> = ({
       bounds.extend(center);
       map.fitBounds(bounds, { top: 68, bottom: 48, left: 48, right: 390 });
       fittedProvinceRef.current = focusedProvince.id;
+    } else if (districts.length === 1 && districtPositions[districts[0].id]?.position) {
+      map.panTo(districtPositions[districts[0].id].position);
+      map.setZoom(12);
+      fittedProvinceRef.current = focusedProvince.id;
     } else if (fittedProvinceRef.current !== focusedProvince.id) {
       map.panTo(center);
       map.setZoom(focusedProvince.id === 'istanbul' ? 10 : 9);
@@ -315,11 +328,24 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
   // Interactive drilldown state on the real Google Map: Turkey -> Province -> District
   const [focusedProvinceId, setFocusedProvinceId] = useState<string | null>(null);
   const [focusedDistrictId, setFocusedDistrictId] = useState<string | null>(null);
+  const [activeDistrictMetric, setActiveDistrictMetric] = useState<DistrictMetricKey | null>(null);
+  const [activeProvinceMetric, setActiveProvinceMetric] = useState<ProvinceMetricKey | null>(null);
+  const [activeUyefMetric, setActiveUyefMetric] = useState<UyefMetricKey | null>(null);
   const [resetSignal, setResetSignal] = useState<number>(0);
   const [zoomDeltaSignal, setZoomDeltaSignal] = useState<{ seq: number; delta: number }>({
     seq: 0,
     delta: 0,
   });
+
+  // Reset active stat card drill-down whenever focused province, district, or UYEF country changes
+  useEffect(() => {
+    setActiveDistrictMetric(null);
+    setActiveProvinceMetric(null);
+  }, [focusedProvinceId, focusedDistrictId]);
+
+  useEffect(() => {
+    setActiveUyefMetric(null);
+  }, [focusedUyefCountryId, isUyefMode]);
 
   // Sync external country selection (e.g. from CategoryDetailPanel or Header search)
   useEffect(() => {
@@ -348,6 +374,16 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
       setUyefContinentFilter('all');
     }
   }, [isUyefMode]);
+
+  // Clean up focus state when in REHAB mode if focused on a province without REHAB
+  useEffect(() => {
+    if (activeCategory === 'rehap' && focusedProvinceId) {
+      if (!['bursa', 'diyarbakir', 'kayseri'].includes(focusedProvinceId)) {
+        setFocusedProvinceId(null);
+        setFocusedDistrictId(null);
+      }
+    }
+  }, [activeCategory, focusedProvinceId]);
 
   const focusedUyefCountry = useMemo(
     () => (focusedUyefCountryId ? UYEF_COUNTRIES.find((c) => c.id === focusedUyefCountryId) || null : null),
@@ -399,8 +435,22 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
   // Districts for the zoomed-in province (re-fetched when global randomVersion changes)
   const focusedDistricts = useMemo(() => {
     void randomVersion;
-    return focusedProvince ? getDistrictsForProvince(focusedProvince.id) : [];
-  }, [focusedProvince, randomVersion]);
+    if (!focusedProvince) return [];
+    const all = getDistrictsForProvince(focusedProvince.id);
+    if (activeCategory === 'rehap') {
+      const REHAB_DISTRICT_MAP: Record<string, string> = {
+        bursa: 'Nilüfer',
+        diyarbakir: 'Sur',
+        kayseri: 'İncesu',
+      };
+      const allowedDistrict = REHAB_DISTRICT_MAP[focusedProvince.id];
+      if (!allowedDistrict) return [];
+      return all.filter(
+        (d) => d.name.toLocaleLowerCase('tr-TR') === allowedDistrict.toLocaleLowerCase('tr-TR')
+      );
+    }
+    return all;
+  }, [focusedProvince, activeCategory, randomVersion]);
 
   const focusedDistrict = useMemo(
     () => (focusedDistrictId ? focusedDistricts.find((d) => d.id === focusedDistrictId) || null : null),
@@ -667,7 +717,9 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
                   : 'text-slate-900 font-black'
               }`}
             >
-              {focusedProvince.name} ({focusedDistricts.length} İlçe)
+              {activeCategory === 'rehap'
+                ? `${focusedProvince.name} · ${focusedDistricts[0]?.name || ''} (REHAB Merkezi)`
+                : `${focusedProvince.name} (${focusedDistricts.length} İlçe)`}
             </button>
             {focusedDistrict && (
               <>
@@ -730,7 +782,8 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
           </>
         )}
 
-        {/* Live Map Search Input (syncs with Header searchTerm, works in Fullscreen too!) */}
+        {/* Live Map Search Input (shown only in Fullscreen map mode where Header is hidden) */}
+        {isMapFullscreen && (
         <div ref={mapSearchRef} className="relative">
           <div className="relative flex items-center">
             <Search className="w-3.5 h-3.5 text-emerald-700 absolute left-2.5 pointer-events-none" />
@@ -881,6 +934,7 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* Top-Right Map Type Switcher & Zoom Controls */}
@@ -973,7 +1027,7 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
         <div className="w-full h-full">
           <GoogleMap
             id="turkey-main-map"
-            mapId="DEMO_MAP_ID"
+            mapId="0123456789abcdef"
             defaultCenter={isUyefMode ? UYEF_WORLD_CENTER : TURKEY_DEFAULT_CENTER}
             defaultZoom={isUyefMode ? UYEF_WORLD_ZOOM : TURKEY_DEFAULT_ZOOM}
             minZoom={2}
@@ -1018,14 +1072,14 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
                   <AdvancedMarker
                     key={country.id}
                     position={{ lat: country.lat, lng: country.lng }}
-                    zIndex={zIndex}
-                    title={`${country.name} — ${UYEF_SHORT_NAME} (${UYEF_FULL_NAME})`}
-                    onClick={() => handleUyefCountryClick(country)}
                   >
                     <div
                       onMouseEnter={() => setHoveredUyefCountry(country)}
                       onMouseLeave={() => setHoveredUyefCountry(null)}
-                      className="relative flex flex-col items-center cursor-pointer transition-all duration-150"
+                      onClick={() => handleUyefCountryClick(country)}
+                      style={{ transform: 'translate(-50%, -50%)' }}
+                      className="relative flex flex-col items-center cursor-pointer select-none transition-all duration-150"
+                      title={`${country.name} — ${UYEF_SHORT_NAME} (${UYEF_FULL_NAME})`}
                     >
                       <div
                         className={`rounded-full flex items-center justify-center bg-white border-2 transition-all duration-200 p-0.5 ${
@@ -1072,157 +1126,164 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
                 );
               })}
 
-            {/* LEVEL 1: PROVINCE MARKERS (shown across Turkey; faded softly when zoomed into a province) */}
-            {filteredProvinces.map((province, index) => {
-              const coords = PROVINCE_GEO_COORDS[province.id];
-              if (!coords) return null;
+            {/* LEVEL 1: PROVINCE MARKERS (shown across Turkey; completely hidden when zoomed into a province) */}
+            {!focusedProvince &&
+              filteredProvinces.map((province, index) => {
+                const coords = PROVINCE_GEO_COORDS[province.id];
+                if (!coords) return null;
 
-              const isFocusedProv = focusedProvince?.id === province.id;
-              // Hide the focused province's central pin once zoomed in so its real district pins take center stage
-              if (isFocusedProv) return null;
+                const isSelected = selectedProvince?.id === province.id;
+                const isHovered = hoveredProvince?.id === province.id;
+                const isIstanbul = province.id === 'istanbul';
+                const isKamp = (province.kampCount || 0) > 0;
+                const isSubeMode = activeCategory === 'sube';
+                const isSubeHub = province.subeCount >= 2 || isIstanbul;
+                const isGencYesilayMode = activeCategory === 'genc_yesilay';
+                const isBagisMode = activeCategory === 'bagis';
+                const isRehabMode = activeCategory === 'rehap';
+                const isMajorUniHub = MAJOR_UNIVERSITY_HUBS.has(province.id);
+                const isMajorDonationHub = MAJOR_DONATION_HUBS.has(province.id);
+                const gencStats = getGencYesilayForProvince(province.id);
+                const bagisStats = getBagisStatsForProvince(province);
+                const isPrefixMatch =
+                  hasSearchQuery && normalizeTurkish(province.name).startsWith(normalizedQuery);
+                const isSearchHighlighted = hasSearchQuery;
 
-              const isSelected = selectedProvince?.id === province.id;
-              const isHovered = hoveredProvince?.id === province.id;
-              const isIstanbul = province.id === 'istanbul';
-              const isKamp = (province.kampCount || 0) > 0;
-              const isSubeMode = activeCategory === 'sube';
-              const isSubeHub = province.subeCount >= 2 || isIstanbul;
-              const isGencYesilayMode = activeCategory === 'genc_yesilay';
-              const isBagisMode = activeCategory === 'bagis';
-              const isMajorUniHub = MAJOR_UNIVERSITY_HUBS.has(province.id);
-              const isMajorDonationHub = MAJOR_DONATION_HUBS.has(province.id);
-              const gencStats = getGencYesilayForProvince(province.id);
-              const bagisStats = getBagisStatsForProvince(province);
-              const isPrefixMatch =
-                hasSearchQuery && normalizeTurkish(province.name).startsWith(normalizedQuery);
-              const isSearchHighlighted = hasSearchQuery;
+                const showLabel =
+                  !focusedProvince &&
+                  (isHovered ||
+                    isSelected ||
+                    isSearchHighlighted ||
+                    isRehabMode ||
+                    isIstanbul ||
+                    isKamp ||
+                    province.plate === 6 ||
+                    province.plate === 35 ||
+                    province.plate === 16 ||
+                    province.plate === 7 ||
+                    province.plate === 1 ||
+                    province.plate === 27 ||
+                    province.plate === 42 ||
+                    province.plate === 61 ||
+                    province.plate === 21 ||
+                    province.plate === 25 ||
+                    (isSubeMode && isSubeHub) ||
+                    (isGencYesilayMode && isMajorUniHub) ||
+                    (isBagisMode && isMajorDonationHub));
 
-              const showLabel =
-                !focusedProvince &&
-                (isHovered ||
-                  isSelected ||
-                  isSearchHighlighted ||
-                  isIstanbul ||
-                  isKamp ||
-                  province.plate === 6 ||
-                  province.plate === 35 ||
-                  province.plate === 16 ||
-                  province.plate === 7 ||
-                  province.plate === 1 ||
-                  province.plate === 27 ||
-                  province.plate === 42 ||
-                  province.plate === 61 ||
-                  province.plate === 21 ||
-                  province.plate === 25 ||
-                  (isSubeMode && isSubeHub) ||
-                  (isGencYesilayMode && isMajorUniHub) ||
-                  (isBagisMode && isMajorDonationHub));
+                let zIndex = index + 1;
+                if (isSearchHighlighted) zIndex = isPrefixMatch ? 900 + index : 850 + index;
+                if (isHovered) zIndex = Z_INDEX_HOVER;
+                if (isSelected) zIndex = Z_INDEX_SELECTED;
 
-              let zIndex = index + 1;
-              if (isSearchHighlighted) zIndex = isPrefixMatch ? 900 + index : 850 + index;
-              if (isHovered) zIndex = Z_INDEX_HOVER;
-              if (isSelected) zIndex = Z_INDEX_SELECTED;
-
-              return (
-                <AdvancedMarker
-                  key={province.id}
-                  position={coords}
-                  zIndex={zIndex}
-                  title={`${province.name} — Yakınlaşmak için tıklayın`}
-                  onClick={() => handleProvinceClick(province)}
-                >
-                  <div
-                    onMouseEnter={() => setHoveredProvince(province)}
-                    onMouseLeave={() => setHoveredProvince(null)}
-                    className={`relative flex flex-col items-center cursor-pointer transition-all duration-150 ${
-                      focusedProvince ? 'opacity-45 hover:opacity-100 scale-90' : 'opacity-100'
-                    }`}
+                return (
+                  <AdvancedMarker
+                    key={province.id}
+                    position={coords}
+                    zIndex={zIndex}
+                    title={`${province.name} — Yakınlaşmak için tıklayın`}
+                    onClick={() => handleProvinceClick(province)}
                   >
                     <div
-                      className={`rounded-full transition-all duration-200 flex items-center justify-center border ${
-                        isHovered && isSubeMode
-                          ? 'w-6 h-6 bg-[#80305C] border-white ring-4 ring-[#D69AB7]/75 text-white shadow-lg scale-125'
-                          : isHovered
-                          ? 'w-6 h-6 bg-[#00473e] border-white ring-4 ring-emerald-400/50 text-white shadow-lg scale-125'
-                          : isPrefixMatch
-                          ? 'w-5.5 h-5.5 bg-amber-500 border-white ring-4 ring-amber-300/80 text-white shadow-lg scale-115'
-                          : isSearchHighlighted
-                          ? 'w-5 h-5 bg-[#00473e] border-white ring-3 ring-emerald-400/70 text-white shadow-md scale-105'
-                          : isSubeMode && (isSelected || isSubeHub)
-                          ? 'w-5.5 h-5.5 bg-[#80305C] border-white ring-3 ring-[#FADAE9] text-white shadow-md'
-                          : isSubeMode
-                          ? 'w-4 h-4 bg-[#FADAE9] hover:bg-[#80305C] border-[#B5658C] shadow-sm'
-                          : isBagisMode && isMajorDonationHub
-                          ? 'w-5.5 h-5.5 bg-amber-600 border-white ring-3 ring-amber-300/70 text-white shadow-md'
-                          : isBagisMode
-                          ? 'w-4 h-4 bg-amber-500 hover:bg-amber-600 border-white shadow-sm'
-                          : isGencYesilayMode && isMajorUniHub
-                          ? 'w-5 h-5 bg-lime-600 border-white text-white shadow-md'
-                          : isKamp && activeCategory === 'kamp'
-                          ? 'w-6 h-6 bg-teal-600 border-white ring-3 ring-teal-300/70 text-white shadow-md'
-                          : isIstanbul
-                          ? 'w-4 h-4 bg-[#00473e] border-white ring-2 ring-emerald-300 shadow-md'
-                          : isKamp
-                          ? 'w-4 h-4 bg-teal-600 border-white shadow-sm'
-                          : 'w-3.5 h-3.5 bg-emerald-600 hover:bg-[#00473e] border-white shadow-sm'
+                      onMouseEnter={() => setHoveredProvince(province)}
+                      onMouseLeave={() => setHoveredProvince(null)}
+                      className={`relative flex flex-col items-center cursor-pointer transition-all duration-150 ${
+                        focusedProvince ? 'opacity-45 hover:opacity-100 scale-90' : 'opacity-100'
                       }`}
                     >
-                      {isSubeMode && (isSelected || isSubeHub || isHovered) ? (
-                        <MapPin className="w-3 h-3 text-white" />
-                      ) : isSubeMode ? (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#80305C]" />
-                      ) : isBagisMode && (isMajorDonationHub || isHovered) ? (
-                        <HandCoins className="w-3 h-3 text-white" />
-                      ) : isGencYesilayMode && (isMajorUniHub || isHovered) ? (
-                        <GraduationCap className="w-3 h-3 text-white" />
-                      ) : isKamp && (activeCategory === 'kamp' || isHovered) ? (
-                        <Tent className="w-3 h-3 text-white" />
-                      ) : (
-                        <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                      )}
-                    </div>
-
-                    {showLabel && (
                       <div
-                        className={`mt-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold whitespace-nowrap shadow-sm pointer-events-none flex items-center gap-1 tabular-nums ${
+                        className={`rounded-full transition-all duration-200 flex items-center justify-center border ${
                           isHovered && isSubeMode
-                            ? 'bg-[#80305C] text-white'
+                            ? 'w-6 h-6 bg-[#80305C] border-white ring-4 ring-[#D69AB7]/75 text-white shadow-lg scale-125'
                             : isHovered
-                            ? 'bg-[#00473e] text-white'
+                            ? 'w-6 h-6 bg-[#00473e] border-white ring-4 ring-emerald-400/50 text-white shadow-lg scale-125'
                             : isPrefixMatch
-                            ? 'bg-amber-400 text-slate-950 border border-amber-600 shadow-md'
+                            ? 'w-5.5 h-5.5 bg-amber-500 border-white ring-4 ring-amber-300/80 text-white shadow-lg scale-115'
                             : isSearchHighlighted
-                            ? 'bg-[#00473e] text-white border border-emerald-300'
+                            ? 'w-5 h-5 bg-[#00473e] border-white ring-3 ring-emerald-400/70 text-white shadow-md scale-105'
                             : isSubeMode && (isSelected || isSubeHub)
-                            ? 'bg-[#80305C] text-white border border-[#D69AB7]/50'
+                            ? 'w-5.5 h-5.5 bg-[#80305C] border-white ring-3 ring-[#FADAE9] text-white shadow-md'
                             : isSubeMode
-                            ? 'bg-[#FBEAF2]/95 text-[#80305C] border border-[#D69AB7]'
+                            ? 'w-4 h-4 bg-[#FADAE9] hover:bg-[#80305C] border-[#B5658C] shadow-sm'
                             : isBagisMode && isMajorDonationHub
-                            ? 'bg-amber-700 text-white'
+                            ? 'w-5.5 h-5.5 bg-amber-600 border-white ring-3 ring-amber-300/70 text-white shadow-md'
                             : isBagisMode
-                            ? 'bg-amber-50/95 text-amber-950 border border-amber-300'
+                            ? 'w-4 h-4 bg-amber-500 hover:bg-amber-600 border-white shadow-sm'
                             : isGencYesilayMode && isMajorUniHub
-                            ? 'bg-lime-700 text-white'
+                            ? 'w-5 h-5 bg-lime-600 border-white text-white shadow-md'
+                            : isRehabMode
+                            ? 'w-6 h-6 bg-orange-600 border-white ring-4 ring-orange-300 text-white shadow-lg scale-125'
                             : isKamp && activeCategory === 'kamp'
-                            ? 'bg-teal-700 text-white'
-                            : 'bg-white/95 text-slate-900 border border-slate-200/90'
+                            ? 'w-6 h-6 bg-teal-600 border-white ring-3 ring-teal-300/70 text-white shadow-md'
+                            : isIstanbul
+                            ? 'w-4 h-4 bg-[#00473e] border-white ring-2 ring-emerald-300 shadow-md'
+                            : isKamp
+                            ? 'w-4 h-4 bg-teal-600 border-white shadow-sm'
+                            : 'w-3.5 h-3.5 bg-emerald-600 hover:bg-[#00473e] border-white shadow-sm'
                         }`}
                       >
-                        <span>
-                          {isSubeMode
-                            ? `${province.name} (${province.subeCount})`
-                            : isBagisMode
-                            ? `${province.name} (${formatMillionsTL(bagisStats.toplamBagisM)})`
-                            : isGencYesilayMode
-                            ? `${province.name} (${gencStats.total})`
-                            : province.name}
-                        </span>
+                        {isSubeMode && (isSelected || isSubeHub || isHovered) ? (
+                          <MapPin className="w-3 h-3 text-white" />
+                        ) : isSubeMode ? (
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#80305C]" />
+                        ) : isBagisMode && (isMajorDonationHub || isHovered) ? (
+                          <HandCoins className="w-3 h-3 text-white" />
+                        ) : isGencYesilayMode && (isMajorUniHub || isHovered) ? (
+                          <GraduationCap className="w-3 h-3 text-white" />
+                        ) : isRehabMode ? (
+                          <HeartPulse className="w-3.5 h-3.5 text-white animate-pulse" />
+                        ) : isKamp && (activeCategory === 'kamp' || isHovered) ? (
+                          <Tent className="w-3 h-3 text-white" />
+                        ) : (
+                          <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                        )}
                       </div>
-                    )}
-                  </div>
-                </AdvancedMarker>
-              );
-            })}
+
+                      {showLabel && (
+                        <div
+                          className={`mt-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold whitespace-nowrap shadow-sm pointer-events-none flex items-center gap-1 tabular-nums ${
+                            isHovered && isSubeMode
+                              ? 'bg-[#80305C] text-white'
+                              : isHovered
+                              ? 'bg-[#00473e] text-white'
+                              : isPrefixMatch
+                              ? 'bg-amber-400 text-slate-950 border border-amber-600 shadow-md'
+                              : isSearchHighlighted
+                              ? 'bg-[#00473e] text-white border border-emerald-300'
+                              : isSubeMode && (isSelected || isSubeHub)
+                              ? 'bg-[#80305C] text-white border border-[#D69AB7]/50'
+                              : isSubeMode
+                              ? 'bg-[#FBEAF2]/95 text-[#80305C] border border-[#D69AB7]'
+                              : isBagisMode && isMajorDonationHub
+                              ? 'bg-amber-700 text-white'
+                              : isBagisMode
+                              ? 'bg-amber-50/95 text-amber-950 border border-amber-300'
+                              : isGencYesilayMode && isMajorUniHub
+                              ? 'bg-lime-700 text-white'
+                              : isRehabMode
+                              ? 'bg-orange-600 text-white border border-orange-300 font-black shadow-md'
+                              : isKamp && activeCategory === 'kamp'
+                              ? 'bg-teal-700 text-white'
+                              : 'bg-white/95 text-slate-900 border border-slate-200/90'
+                          }`}
+                        >
+                          <span>
+                            {isSubeMode
+                              ? `${province.name} (${province.subeCount})`
+                              : isBagisMode
+                              ? `${province.name} (${formatMillionsTL(bagisStats.toplamBagisM)})`
+                              : isGencYesilayMode
+                              ? `${province.name} (${gencStats.total})`
+                              : isRehabMode
+                              ? `${province.name} REHAB (${province.id === 'bursa' ? 'Nilüfer' : province.id === 'diyarbakir' ? 'Sur' : 'İncesu'})`
+                              : province.name}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </AdvancedMarker>
+                );
+              })}
 
             {/* LEVEL 2 & 3: REAL DISTRICT MARKERS FOR THE ZOOMED-IN PROVINCE */}
             {focusedProvince &&
@@ -1237,6 +1298,40 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
                   : isDistHovered
                   ? Z_INDEX_HOVER + 20
                   : 500 + idx;
+
+                const isRehabMode = activeCategory === 'rehap';
+                if (isRehabMode) {
+                  return (
+                    <AdvancedMarker
+                      key={district.id}
+                      position={geo.position}
+                      zIndex={zIndex + 100}
+                      title={`${focusedProvince.name} ${district.name} Yataklı Bağımlılık Rehabilitasyon Merkezi (REHAB)`}
+                      onClick={() => handleDistrictClick(district)}
+                    >
+                      <div
+                        onMouseEnter={() => setHoveredDistrictId(district.id)}
+                        onMouseLeave={() => setHoveredDistrictId(null)}
+                        className={`group flex items-center gap-2 px-3.5 py-1.5 rounded-2xl border-2 font-black text-xs shadow-xl cursor-pointer transition-all duration-200 ${
+                          isDistSelected
+                            ? 'bg-orange-600 text-white border-white ring-4 ring-orange-300 scale-110'
+                            : isDistHovered
+                            ? 'bg-orange-500 text-white border-white scale-105 ring-2 ring-orange-200'
+                            : 'bg-white text-orange-950 border-orange-500 hover:bg-orange-600 hover:text-white'
+                        }`}
+                      >
+                        <HeartPulse className="w-4 h-4 text-orange-600 group-hover:text-white shrink-0 animate-pulse" />
+                        <div className="flex flex-col text-left">
+                          <span className="whitespace-nowrap font-extrabold leading-tight">{district.name} REHAB</span>
+                          <span className="text-[9.5px] font-semibold opacity-90">Yataklı Tedavi Kampüsü</span>
+                        </div>
+                        <span className="ml-1 px-2 py-0.5 rounded-lg text-[10px] font-black bg-orange-100 text-orange-900 group-hover:bg-white group-hover:text-orange-700 tabular-nums">
+                          50 Yatak
+                        </span>
+                      </div>
+                    </AdvancedMarker>
+                  );
+                }
 
                 return (
                   <AdvancedMarker
@@ -1573,132 +1668,209 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
 
               {/* Drawer Scrollable Body */}
               <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
-                {/* Status & Capital Banner */}
-                <div className="rounded-xl bg-emerald-50/90 border border-emerald-200/80 p-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-xs font-extrabold text-emerald-900">
-                        Kuruluşunu Tamamlamış Ülke Yeşilayı
+                {activeUyefMetric ? (
+                  <UyefStatDetailView
+                    metric={activeUyefMetric}
+                    country={focusedUyefCountry}
+                    randomSeed={randomSeed}
+                    onBack={() => setActiveUyefMetric(null)}
+                    onSelectMetric={(m) => setActiveUyefMetric(m)}
+                  />
+                ) : (
+                  <>
+                    {/* Status & Capital Banner */}
+                    <div className="rounded-xl bg-emerald-50/90 border border-emerald-200/80 p-3 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold text-emerald-900">
+                            Kuruluşunu Tamamlamış Ülke Yeşilayı
+                          </div>
+                          <div className="text-[10.5px] text-emerald-700 font-semibold truncate">
+                            Merkez: {focusedUyefCountry.capital} · Kuruluş:{' '}
+                            <span data-no-randomize="true" className="tabular-nums font-extrabold">
+                              {stats.foundingYear}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-[10.5px] text-emerald-700 font-semibold truncate">
-                        Merkez: {focusedUyefCountry.capital} · Kuruluş:{' '}
-                        <span data-no-randomize="true" className="tabular-nums font-extrabold">
-                          {stats.foundingYear}
-                        </span>
+                      <span
+                        data-no-randomize="true"
+                        className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black shrink-0 tabular-nums"
+                      >
+                        {stats.foundingYear}
+                      </span>
+                    </div>
+
+                    {/* 6 Reactive & Core Reporting Metrics (Clickable) */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setActiveUyefMetric('kurulus')}
+                        className="text-left bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-amber-300 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                      >
+                        <div className="flex items-center justify-between text-slate-600 text-[10px] font-extrabold uppercase">
+                          <span>Kuruluş Yılı</span>
+                          <Calendar className="w-3.5 h-3.5 text-amber-600" />
+                        </div>
+                        <div className="flex items-end justify-between gap-1 mt-0.5">
+                          <div
+                            data-no-randomize="true"
+                            className="text-lg font-black text-slate-900 tabular-nums"
+                          >
+                            {stats.foundingYear}
+                          </div>
+                          <span className="inline-flex items-center text-[9.5px] font-bold text-amber-700 opacity-75 group-hover:opacity-100">
+                            Detay
+                            <ChevronRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveUyefMetric('temsilci')}
+                        className="text-left bg-cyan-50/70 hover:bg-cyan-50 border border-cyan-200/70 hover:border-cyan-400 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                      >
+                        <div className="flex items-center justify-between text-cyan-800 text-[10px] font-extrabold uppercase">
+                          <span>Temsilci Sayısı</span>
+                          <Users className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex items-end justify-between gap-1 mt-0.5">
+                          <div className="text-lg font-black text-slate-900 tabular-nums">
+                            {stats.representatives.toLocaleString('tr-TR')}
+                          </div>
+                          <span className="inline-flex items-center text-[9.5px] font-bold text-cyan-800 opacity-75 group-hover:opacity-100">
+                            Detay
+                            <ChevronRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveUyefMetric('faaliyet')}
+                        className="text-left bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200/70 hover:border-emerald-400 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                      >
+                        <div className="flex items-center justify-between text-emerald-700 text-[10px] font-extrabold uppercase">
+                          <span>Yıllık Faaliyet</span>
+                          <Activity className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex items-end justify-between gap-1 mt-0.5">
+                          <div className="text-lg font-black text-emerald-900 tabular-nums">
+                            {stats.annualActivityVolume.toLocaleString('tr-TR')}
+                          </div>
+                          <span className="inline-flex items-center text-[9.5px] font-bold text-emerald-700 opacity-75 group-hover:opacity-100">
+                            Detay
+                            <ChevronRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveUyefMetric('gonullu')}
+                        className="text-left bg-teal-50/70 hover:bg-teal-50 border border-teal-200/70 hover:border-teal-400 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                      >
+                        <div className="flex items-center justify-between text-teal-700 text-[10px] font-extrabold uppercase">
+                          <span>Aktif Gönüllü</span>
+                          <Users className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex items-end justify-between gap-1 mt-0.5">
+                          <div className="text-lg font-black text-slate-900 tabular-nums">
+                            {stats.volunteers.toLocaleString('tr-TR')}
+                          </div>
+                          <span className="inline-flex items-center text-[9.5px] font-bold text-teal-700 opacity-75 group-hover:opacity-100">
+                            Detay
+                            <ChevronRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveUyefMetric('birim')}
+                        className="text-left bg-blue-50/70 hover:bg-blue-50 border border-blue-200/70 hover:border-blue-400 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                      >
+                        <div className="flex items-center justify-between text-blue-700 text-[10px] font-extrabold uppercase">
+                          <span>Yerel Birim</span>
+                          <Building2 className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex items-end justify-between gap-1 mt-0.5">
+                          <div className="text-lg font-black text-slate-900 tabular-nums">
+                            {stats.localBranches}
+                          </div>
+                          <span className="inline-flex items-center text-[9.5px] font-bold text-blue-700 opacity-75 group-hover:opacity-100">
+                            Detay
+                            <ChevronRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveUyefMetric('erisim')}
+                        className="text-left bg-purple-50/70 hover:bg-purple-50 border border-purple-200/70 hover:border-purple-400 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                      >
+                        <div className="flex items-center justify-between text-purple-700 text-[10px] font-extrabold uppercase">
+                          <span>Yıllık Erişim</span>
+                          <Award className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex items-end justify-between gap-1 mt-0.5">
+                          <div className="text-lg font-black text-purple-900 tabular-nums">
+                            {stats.annualReach.toLocaleString('tr-TR')}
+                          </div>
+                          <span className="inline-flex items-center text-[9.5px] font-bold text-purple-700 opacity-75 group-hover:opacity-100">
+                            Detay
+                            <ChevronRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+
+                    {/* UYEF Federation Programs */}
+                    <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-2">
+                      <div className="text-[10.5px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
+                        <span>UYEF Ortak Faaliyet Alanları</span>
+                      </div>
+                      <div className="grid grid-cols-1 gap-1.5 text-[11px] text-slate-700 font-semibold">
+                        <div className="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/60">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>Bağımlılıkla Mücadele & Önleme Eğitimleri (TBM)</span>
+                        </div>
+                        <div className="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/60">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>Uluslararası Genç Yeşilay & Akran Farkındalığı</span>
+                        </div>
+                        <div className="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/60">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>Kapasite Geliştirme & Bölgesel İş Birliği</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <span
-                    data-no-randomize="true"
-                    className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black shrink-0 tabular-nums"
-                  >
-                    {stats.foundingYear}
-                  </span>
-                </div>
 
-                {/* 6 Reactive & Core Reporting Metrics */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-slate-600 text-[10px] font-extrabold uppercase">
-                      <span>Kuruluş Yılı</span>
-                      <Calendar className="w-3.5 h-3.5 text-amber-600" />
-                    </div>
-                    <div
-                      data-no-randomize="true"
-                      className="text-lg font-black text-slate-900 tabular-nums mt-0.5"
-                    >
-                      {stats.foundingYear}
-                    </div>
-                  </div>
-                  <div className="bg-cyan-50/70 border border-cyan-200/70 rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-cyan-800 text-[10px] font-extrabold uppercase">
-                      <span>Temsilci Sayısı</span>
-                      <Users className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="text-lg font-black text-slate-900 tabular-nums mt-0.5">
-                      {stats.representatives.toLocaleString('tr-TR')}
-                    </div>
-                  </div>
-                  <div className="bg-emerald-50/70 border border-emerald-200/70 rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-emerald-700 text-[10px] font-extrabold uppercase">
-                      <span>Yıllık Faaliyet</span>
-                      <Activity className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="text-lg font-black text-emerald-900 tabular-nums mt-0.5">
-                      {stats.annualActivityVolume.toLocaleString('tr-TR')}
-                    </div>
-                  </div>
-                  <div className="bg-teal-50/70 border border-teal-200/70 rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-teal-700 text-[10px] font-extrabold uppercase">
-                      <span>Aktif Gönüllü</span>
-                      <Users className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="text-lg font-black text-slate-900 tabular-nums mt-0.5">
-                      {stats.volunteers.toLocaleString('tr-TR')}
-                    </div>
-                  </div>
-                  <div className="bg-blue-50/70 border border-blue-200/70 rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-blue-700 text-[10px] font-extrabold uppercase">
-                      <span>Yerel Birim</span>
-                      <Building2 className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="text-lg font-black text-slate-900 tabular-nums mt-0.5">
-                      {stats.localBranches}
-                    </div>
-                  </div>
-                  <div className="bg-purple-50/70 border border-purple-200/70 rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-purple-700 text-[10px] font-extrabold uppercase">
-                      <span>Yıllık Erişim</span>
-                      <Award className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="text-lg font-black text-purple-900 tabular-nums mt-0.5">
-                      {stats.annualReach.toLocaleString('tr-TR')}
-                    </div>
-                  </div>
-                </div>
-
-                {/* UYEF Federation Programs */}
-                <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-2">
-                  <div className="text-[10.5px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
-                    <span>UYEF Ortak Faaliyet Alanları</span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-1.5 text-[11px] text-slate-700 font-semibold">
-                    <div className="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/60">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>Bağımlılıkla Mücadele & Önleme Eğitimleri (TBM)</span>
-                    </div>
-                    <div className="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/60">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>Uluslararası Genç Yeşilay & Akran Farkındalığı</span>
-                    </div>
-                    <div className="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/60">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>Kapasite Geliştirme & Bölgesel İş Birliği</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Same-Continent Quick Jump */}
-                {sameContinentCountries.length > 0 && (
-                  <div>
-                    <div className="text-[10.5px] font-black text-slate-700 uppercase tracking-wider mb-2">
-                      {focusedUyefCountry.continent} Bölgesindeki Diğer Temsilcilikler ({sameContinentCountries.length})
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {sameContinentCountries.map((other) => (
-                        <button
-                          key={other.id}
-                          type="button"
-                          onClick={() => handleUyefCountryClick(other)}
-                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-cyan-600 hover:text-white text-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
-                        >
-                          {other.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                    {/* Same-Continent Quick Jump */}
+                    {sameContinentCountries.length > 0 && (
+                      <div>
+                        <div className="text-[10.5px] font-black text-slate-700 uppercase tracking-wider mb-2">
+                          {focusedUyefCountry.continent} Bölgesindeki Diğer Temsilcilikler ({sameContinentCountries.length})
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {sameContinentCountries.map((other) => (
+                            <button
+                              key={other.id}
+                              type="button"
+                              onClick={() => handleUyefCountryClick(other)}
+                              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-cyan-600 hover:text-white text-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
+                            >
+                              {other.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 
@@ -1710,7 +1882,11 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
                   className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-[#00473e] to-cyan-800 hover:from-emerald-800 hover:to-cyan-900 text-white text-xs font-extrabold transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Globe className="w-3.5 h-3.5" />
-                  <span>Tüm {UYEF_COUNTRIES.length} Ülke (Dünya Haritası)</span>
+                  <span>
+                    {focusedUyefCountry
+                      ? `${focusedUyefCountry.name} Detay Sayfasına Git`
+                      : `Tüm ${UYEF_COUNTRIES.length} Ülke (Dünya Haritası)`}
+                  </span>
                 </button>
               </div>
             </div>
@@ -1755,6 +1931,8 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
             <p className="text-[11px] text-emerald-100/85 mt-0.5 truncate">
               {focusedDistrict
                 ? `${focusedDistrict.subeTemsilcilik} · Sorumlu: ${focusedDistrict.koordinator}`
+                : activeCategory === 'rehap'
+                ? `1 REHAB Kampüsü (${focusedDistricts[0]?.name || ''}) · 50 Yataklı Yataklı Tedavi`
                 : `${focusedDistricts.length} ilçe · Haritada herhangi bir ilçeye tıklayarak yakınlaşın`}
             </p>
           </div>
@@ -1762,161 +1940,294 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
           {/* Drawer Scrollable Body */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
             {focusedDistrict ? (
-              /* LEVEL 3: DISTRICT DETAILED STATISTICS */
-              <>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="bg-emerald-50/80 border border-emerald-200/70 rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-emerald-700 text-[10px] font-extrabold uppercase">
-                      <span>Aktif Gönüllü</span>
-                      <Users className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="text-lg font-black text-slate-900 tabular-nums mt-0.5">
-                      {focusedDistrict.gonulluSayisi.toLocaleString('tr-TR')}
-                    </div>
-                  </div>
-                  <div className="bg-[#FBEAF2]/80 border border-[#E6C0D3] rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-[#80305C] text-[10px] font-extrabold uppercase">
-                      <span>Kayıtlı Üye</span>
-                      <UserCheck className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="text-lg font-black text-slate-900 tabular-nums mt-0.5">
-                      {focusedDistrict.uyeSayisi.toLocaleString('tr-TR')}
-                    </div>
-                  </div>
-                  <div className="bg-blue-50/80 border border-blue-200/70 rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-blue-700 text-[10px] font-extrabold uppercase">
-                      <span>2026 Faaliyet</span>
-                      <Activity className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="text-lg font-black text-slate-900 tabular-nums mt-0.5">
-                      {focusedDistrict.faaliyetSayisi.toLocaleString('tr-TR')}
-                    </div>
-                  </div>
-                  <div className="bg-purple-50/80 border border-purple-200/70 rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-purple-700 text-[10px] font-extrabold uppercase">
-                      <span>YEDAM Danışan</span>
-                      <HeartHandshake className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="text-lg font-black text-purple-800 tabular-nums mt-0.5">
-                      {focusedDistrict.yedamDanisan.toLocaleString('tr-TR')}
-                    </div>
-                  </div>
-                  <div className="bg-amber-50/80 border border-amber-200/70 rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-amber-700 text-[10px] font-extrabold uppercase">
-                      <span>Eğitim Sayısı</span>
-                      <BookOpen className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="text-lg font-black text-slate-900 tabular-nums mt-0.5">
-                      {focusedDistrict.egitimSayisi.toLocaleString('tr-TR')}
-                    </div>
-                  </div>
-                  <div className="bg-lime-50/80 border border-lime-200/70 rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-lime-700 text-[10px] font-extrabold uppercase">
-                      <span>Genç Yeşilay</span>
-                      <GraduationCap className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="text-lg font-black text-slate-900 tabular-nums mt-0.5">
-                      {focusedDistrict.gencYesilayOkul}{' '}
-                      <span className="text-[10px] font-bold text-slate-500">Okul</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Toplumsal Erişim */}
-                <div className="rounded-xl bg-slate-900 text-white p-3 flex items-center justify-between">
-                  <div>
-                    <div className="text-[10px] font-bold text-emerald-300 uppercase">
-                      Toplam Toplumsal Erişim
-                    </div>
-                    <div className="text-[11px] text-slate-300">
-                      Eğitim ve saha temas toplamı
-                    </div>
-                  </div>
-                  <span className="text-lg font-black tabular-nums">
-                    {focusedDistrict.ulasilanKisi.toLocaleString('tr-TR')}
-                  </span>
-                </div>
-
-                {/* 5 Bağımlılık Türü YEDAM Dağılımı */}
-                <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/70 space-y-2">
-                  <div className="text-[10.5px] font-black text-slate-800 uppercase tracking-wider">
-                    YEDAM Bağımlılık Türü Başvuruları
-                  </div>
-                  {[
-                    { label: 'Tütün', val: focusedDistrict.bagimlilikBasvuru.tutun, color: 'bg-purple-600' },
-                    { label: 'Alkol', val: focusedDistrict.bagimlilikBasvuru.alkol, color: 'bg-indigo-600' },
-                    { label: 'Madde', val: focusedDistrict.bagimlilikBasvuru.madde, color: 'bg-amber-600' },
-                    { label: 'Kumar', val: focusedDistrict.bagimlilikBasvuru.kumar, color: 'bg-rose-600' },
-                    { label: 'İnternet', val: focusedDistrict.bagimlilikBasvuru.internet, color: 'bg-emerald-600' },
-                  ].map((item) => {
-                    const pct = (item.val / Math.max(1, focusedDistrict.yedamDanisan)) * 100;
-                    return (
-                      <div key={item.label} className="text-[11px]">
-                        <div className="flex justify-between font-bold text-slate-700 mb-0.5">
-                          <span>{item.label}</span>
-                          <span className="tabular-nums">
-                            {item.val} <span className="text-slate-400">(%{pct.toFixed(0)})</span>
-                          </span>
-                        </div>
-                        <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full ${item.color} rounded-full`}
-                            style={{ width: `${Math.min(100, pct * 2.2)}%` }}
-                          />
-                        </div>
+              activeDistrictMetric ? (
+                <DistrictStatDetailView
+                  metric={activeDistrictMetric}
+                  district={focusedDistrict}
+                  province={focusedProvince}
+                  allDistricts={focusedDistricts}
+                  onBack={() => setActiveDistrictMetric(null)}
+                  onSelectMetric={(m) => setActiveDistrictMetric(m)}
+                />
+              ) : (
+                /* LEVEL 3: DISTRICT DETAILED STATISTICS (CLICKABLE CARDS) */
+                <>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveDistrictMetric('gonullu')}
+                      className="text-left bg-emerald-50/80 hover:bg-emerald-50 border border-emerald-200/70 hover:border-emerald-400 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center justify-between text-emerald-700 text-[10px] font-extrabold uppercase">
+                        <span>Aktif Gönüllü</span>
+                        <Users className="w-3.5 h-3.5" />
                       </div>
-                    );
-                  })}
-                </div>
-              </>
+                      <div className="flex items-end justify-between gap-1 mt-0.5">
+                        <div className="text-lg font-black text-slate-900 tabular-nums">
+                          {focusedDistrict.gonulluSayisi.toLocaleString('tr-TR')}
+                        </div>
+                        <span className="inline-flex items-center text-[9.5px] font-bold text-emerald-700 opacity-75 group-hover:opacity-100">
+                          Detay
+                          <ChevronRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveDistrictMetric('uye')}
+                      className="text-left bg-[#FBEAF2]/80 hover:bg-[#FBEAF2] border border-[#E6C0D3] hover:border-[#80305C]/60 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center justify-between text-[#80305C] text-[10px] font-extrabold uppercase">
+                        <span>Kayıtlı Üye</span>
+                        <UserCheck className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="flex items-end justify-between gap-1 mt-0.5">
+                        <div className="text-lg font-black text-slate-900 tabular-nums">
+                          {focusedDistrict.uyeSayisi.toLocaleString('tr-TR')}
+                        </div>
+                        <span className="inline-flex items-center text-[9.5px] font-bold text-[#80305C] opacity-75 group-hover:opacity-100">
+                          Detay
+                          <ChevronRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveDistrictMetric('faaliyet')}
+                      className="text-left bg-blue-50/80 hover:bg-blue-50 border border-blue-200/70 hover:border-blue-400 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center justify-between text-blue-700 text-[10px] font-extrabold uppercase">
+                        <span>2026 Faaliyet</span>
+                        <Activity className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="flex items-end justify-between gap-1 mt-0.5">
+                        <div className="text-lg font-black text-slate-900 tabular-nums">
+                          {focusedDistrict.faaliyetSayisi.toLocaleString('tr-TR')}
+                        </div>
+                        <span className="inline-flex items-center text-[9.5px] font-bold text-blue-700 opacity-75 group-hover:opacity-100">
+                          Detay
+                          <ChevronRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveDistrictMetric('yedam')}
+                      className="text-left bg-purple-50/80 hover:bg-purple-50 border border-purple-200/70 hover:border-purple-400 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center justify-between text-purple-700 text-[10px] font-extrabold uppercase">
+                        <span>YEDAM Danışan</span>
+                        <HeartHandshake className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="flex items-end justify-between gap-1 mt-0.5">
+                        <div className="text-lg font-black text-purple-800 tabular-nums">
+                          {focusedDistrict.yedamDanisan.toLocaleString('tr-TR')}
+                        </div>
+                        <span className="inline-flex items-center text-[9.5px] font-bold text-purple-700 opacity-75 group-hover:opacity-100">
+                          Detay
+                          <ChevronRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveDistrictMetric('egitim')}
+                      className="text-left bg-amber-50/80 hover:bg-amber-50 border border-amber-200/70 hover:border-amber-400 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center justify-between text-amber-700 text-[10px] font-extrabold uppercase">
+                        <span>Eğitim Sayısı</span>
+                        <BookOpen className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="flex items-end justify-between gap-1 mt-0.5">
+                        <div className="text-lg font-black text-slate-900 tabular-nums">
+                          {focusedDistrict.egitimSayisi.toLocaleString('tr-TR')}
+                        </div>
+                        <span className="inline-flex items-center text-[9.5px] font-bold text-amber-700 opacity-75 group-hover:opacity-100">
+                          Detay
+                          <ChevronRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveDistrictMetric('genc_yesilay')}
+                      className="text-left bg-lime-50/80 hover:bg-lime-50 border border-lime-200/70 hover:border-lime-500 hover:shadow-sm rounded-xl p-2.5 transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center justify-between text-lime-700 text-[10px] font-extrabold uppercase">
+                        <span>Genç Yeşilay</span>
+                        <GraduationCap className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="flex items-end justify-between gap-1 mt-0.5">
+                        <div className="text-lg font-black text-slate-900 tabular-nums">
+                          {focusedDistrict.gencYesilayOkul}{' '}
+                          <span className="text-[10px] font-bold text-slate-500">Okul</span>
+                        </div>
+                        <span className="inline-flex items-center text-[9.5px] font-bold text-lime-700 opacity-75 group-hover:opacity-100">
+                          Detay
+                          <ChevronRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Toplumsal Erişim (Clickable) */}
+                  <button
+                    type="button"
+                    onClick={() => setActiveDistrictMetric('erisim')}
+                    className="w-full text-left rounded-xl bg-slate-900 hover:bg-slate-800 text-white p-3 flex items-center justify-between transition-colors cursor-pointer group"
+                  >
+                    <div>
+                      <div className="text-[10px] font-bold text-emerald-300 uppercase">
+                        Toplam Toplumsal Erişim
+                      </div>
+                      <div className="text-[11px] text-slate-300">
+                        Eğitim ve saha temas toplamı · Detay için tıklayın
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="text-lg font-black tabular-nums">
+                        {focusedDistrict.ulasilanKisi.toLocaleString('tr-TR')}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-emerald-300 group-hover:translate-x-0.5 transition-transform" />
+                    </div>
+                  </button>
+
+                  {/* 5 Bağımlılık Türü YEDAM Dağılımı */}
+                  <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/70 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10.5px] font-black text-slate-800 uppercase tracking-wider">
+                        YEDAM Bağımlılık Türü Başvuruları
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveDistrictMetric('yedam')}
+                        className="text-[10px] font-bold text-purple-700 hover:underline cursor-pointer"
+                      >
+                        Tüm YEDAM Detayı →
+                      </button>
+                    </div>
+                    {[
+                      { label: 'Tütün', val: focusedDistrict.bagimlilikBasvuru.tutun, color: 'bg-purple-600' },
+                      { label: 'Alkol', val: focusedDistrict.bagimlilikBasvuru.alkol, color: 'bg-indigo-600' },
+                      { label: 'Madde', val: focusedDistrict.bagimlilikBasvuru.madde, color: 'bg-amber-600' },
+                      { label: 'Kumar', val: focusedDistrict.bagimlilikBasvuru.kumar, color: 'bg-rose-600' },
+                      { label: 'İnternet', val: focusedDistrict.bagimlilikBasvuru.internet, color: 'bg-emerald-600' },
+                    ].map((item) => {
+                      const pct = (item.val / Math.max(1, focusedDistrict.yedamDanisan)) * 100;
+                      return (
+                        <div key={item.label} className="text-[11px]">
+                          <div className="flex justify-between font-bold text-slate-700 mb-0.5">
+                            <span>{item.label}</span>
+                            <span className="tabular-nums">
+                              {item.val} <span className="text-slate-400">(%{pct.toFixed(0)})</span>
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full ${item.color} rounded-full`}
+                              style={{ width: `${Math.min(100, pct * 2.2)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )
+            ) : activeProvinceMetric ? (
+              <ProvinceStatDetailView
+                metric={activeProvinceMetric}
+                province={focusedProvince}
+                districts={focusedDistricts}
+                onBack={() => setActiveProvinceMetric(null)}
+                onSelectMetric={(m) => setActiveProvinceMetric(m)}
+                onSelectDistrict={(dist) => handleDistrictClick(dist)}
+              />
             ) : (
-              /* LEVEL 2: PROVINCE SUMMARY & CLICKABLE DISTRICTS */
+              /* LEVEL 2: PROVINCE SUMMARY & CLICKABLE STAT CARDS + DISTRICTS */
               <>
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="bg-slate-50 rounded-xl p-2 border border-slate-200/70">
-                    <div className="text-[9.5px] font-bold text-slate-500 uppercase">Şube</div>
-                    <div className="text-base font-black text-slate-900">{focusedProvince.subeCount}</div>
-                  </div>
-                  <div className="bg-purple-50/70 rounded-xl p-2 border border-purple-200/70">
+                  <button
+                    type="button"
+                    onClick={() => setActiveProvinceMetric('sube')}
+                    className="bg-[#FBEAF2]/70 hover:bg-[#FBEAF2] rounded-xl p-2 border border-[#E6C0D3] hover:border-[#80305C]/60 hover:shadow-xs transition-all cursor-pointer"
+                  >
+                    <div className="text-[9.5px] font-bold text-[#80305C] uppercase">Şube</div>
+                    <div className="text-base font-black text-slate-900 tabular-nums">{focusedProvince.subeCount}</div>
+                    <span className="text-[8.5px] font-bold text-[#80305C]/80 block">Detay →</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveProvinceMetric('yedam')}
+                    className="bg-purple-50/70 hover:bg-purple-50 rounded-xl p-2 border border-purple-200/70 hover:border-purple-400 hover:shadow-xs transition-all cursor-pointer"
+                  >
                     <div className="text-[9.5px] font-bold text-purple-700 uppercase">YEDAM</div>
-                    <div className="text-base font-black text-purple-800">{focusedProvince.yedamCount}</div>
-                  </div>
-                  <div className="bg-emerald-50/70 rounded-xl p-2 border border-emerald-200/70">
+                    <div className="text-base font-black text-purple-800 tabular-nums">{focusedProvince.yedamCount}</div>
+                    <span className="text-[8.5px] font-bold text-purple-700/80 block">Detay →</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveProvinceMetric('gonullu')}
+                    className="bg-emerald-50/70 hover:bg-emerald-50 rounded-xl p-2 border border-emerald-200/70 hover:border-emerald-400 hover:shadow-xs transition-all cursor-pointer"
+                  >
                     <div className="text-[9.5px] font-bold text-emerald-700 uppercase">Gönüllü</div>
                     <div className="text-base font-black text-emerald-800 tabular-nums">
                       {provinceDistrictTotals.gonullu.toLocaleString('tr-TR')}
                     </div>
-                  </div>
+                    <span className="text-[8.5px] font-bold text-emerald-700/80 block">Detay →</span>
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
-                  <div className="bg-white rounded-xl p-2 border border-slate-200/80">
+                  <button
+                    type="button"
+                    onClick={() => setActiveProvinceMetric('rehab')}
+                    className="bg-white hover:bg-amber-50/70 rounded-xl p-2 border border-slate-200/80 hover:border-amber-300 hover:shadow-xs transition-all cursor-pointer"
+                  >
                     <span className="text-[9.5px] font-bold text-slate-400 block">REHAB</span>
-                    <strong className="text-amber-600">{focusedProvince.rehapCount}</strong>
-                  </div>
-                  <div className="bg-white rounded-xl p-2 border border-slate-200/80">
+                    <strong className="text-amber-600 tabular-nums">{focusedProvince.rehapCount}</strong>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveProvinceMetric('genclik')}
+                    className="bg-white hover:bg-indigo-50/70 rounded-xl p-2 border border-slate-200/80 hover:border-indigo-300 hover:shadow-xs transition-all cursor-pointer"
+                  >
                     <span className="text-[9.5px] font-bold text-slate-400 block">Gençlik M.</span>
-                    <strong className="text-indigo-600">{focusedProvince.genclikCount}</strong>
-                  </div>
-                  <div className="bg-white rounded-xl p-2 border border-slate-200/80">
+                    <strong className="text-indigo-600 tabular-nums">{focusedProvince.genclikCount}</strong>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveProvinceMetric('tasinmaz')}
+                    className="bg-white hover:bg-blue-50/70 rounded-xl p-2 border border-slate-200/80 hover:border-blue-300 hover:shadow-xs transition-all cursor-pointer"
+                  >
                     <span className="text-[9.5px] font-bold text-slate-400 block">Taşınmaz</span>
-                    <strong className="text-blue-600">{focusedProvince.tasinmazCount}</strong>
-                  </div>
+                    <strong className="text-blue-600 tabular-nums">{focusedProvince.tasinmazCount}</strong>
+                  </button>
                 </div>
 
-                {/* Provincial Bağış & Sponsorluk Mini Summary + 6-Month Spark Bars */}
+                {/* Provincial Bağış & Sponsorluk Mini Summary + 6-Month Spark Bars (Clickable) */}
                 {(() => {
                   const pBagis = getBagisStatsForProvince(focusedProvince);
                   const maxTrend = Math.max(...pBagis.aylikTrend.map((m) => m.tutarM), 0.1);
                   return (
-                    <div className="rounded-xl bg-amber-50/70 border border-amber-200/80 p-3 space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveProvinceMetric('bagis')}
+                      className="w-full text-left rounded-xl bg-amber-50/70 hover:bg-amber-50 border border-amber-200/80 hover:border-amber-400 hover:shadow-xs p-3 space-y-2 transition-all cursor-pointer"
+                    >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[10.5px] font-black text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
                           <HandCoins className="w-3.5 h-3.5 text-amber-600" />
                           <span>Bağış ve Sponsorluk</span>
                         </span>
-                        <span className="text-[11px] font-black text-emerald-700 tabular-nums">
-                          +%{pBagis.yillikArtis}
+                        <span className="text-[11px] font-black text-emerald-700 tabular-nums flex items-center gap-0.5">
+                          <span>+%{pBagis.yillikArtis}</span>
+                          <ChevronRight className="w-3.5 h-3.5 text-amber-700" />
                         </span>
                       </div>
                       <div className="grid grid-cols-3 gap-1.5 text-center tabular-nums">
@@ -1954,7 +2265,7 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
                           </div>
                         ))}
                       </div>
-                    </div>
+                    </button>
                   );
                 })()}
 
@@ -1962,10 +2273,20 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10.5px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                      <Layers className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{focusedProvince.name} İlçeleri ({focusedDistricts.length})</span>
+                      {activeCategory === 'rehap' ? (
+                        <HeartPulse className="w-3.5 h-3.5 text-orange-600" />
+                      ) : (
+                        <Layers className="w-3.5 h-3.5 text-emerald-600" />
+                      )}
+                      <span>
+                        {activeCategory === 'rehap'
+                          ? `${focusedProvince.name} REHAB Yerleşkesi (1 Merkez)`
+                          : `${focusedProvince.name} İlçeleri (${focusedDistricts.length})`}
+                      </span>
                     </span>
-                    <span className="text-[10px] font-semibold text-slate-400">Yakınlaşmak için seçin</span>
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      {activeCategory === 'rehap' ? 'Yataklı Tedavi Kampüsü' : 'Yakınlaşmak için seçin'}
+                    </span>
                   </div>
 
                   <div className="space-y-1.5">
@@ -1974,22 +2295,40 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
                         key={dist.id}
                         type="button"
                         onClick={() => handleDistrictClick(dist)}
-                        className="w-full flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/70 hover:border-emerald-400 transition-all text-left cursor-pointer group"
+                        className={`w-full flex items-center justify-between p-2.5 rounded-xl border transition-all text-left cursor-pointer group ${
+                          activeCategory === 'rehap'
+                            ? 'bg-orange-50/80 hover:bg-orange-100/90 border-orange-200 hover:border-orange-400'
+                            : 'bg-slate-50 hover:bg-emerald-50 border-slate-200/70 hover:border-emerald-400'
+                        }`}
                       >
                         <div className="min-w-0">
-                          <div className="text-xs font-extrabold text-slate-900 group-hover:text-emerald-800 flex items-center gap-1.5">
-                            <Building2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            <span className="truncate">{dist.name}</span>
+                          <div className="text-xs font-extrabold text-slate-900 group-hover:text-orange-900 flex items-center gap-1.5">
+                            {activeCategory === 'rehap' ? (
+                              <HeartPulse className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                            ) : (
+                              <Building2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            )}
+                            <span className="truncate">
+                              {activeCategory === 'rehap' ? `${dist.name} REHAB Merkezi` : dist.name}
+                            </span>
                           </div>
                           <div className="text-[10px] text-slate-500 font-medium mt-0.5">
-                            {dist.faaliyetSayisi} Faaliyet · {dist.yedamDanisan} YEDAM Danışan
+                            {activeCategory === 'rehap'
+                              ? '50 Yatak Kapasitesi · %92 Doluluk · Arınma & Tedavi'
+                              : `${dist.faaliyetSayisi} Faaliyet · ${dist.yedamDanisan} YEDAM Danışan`}
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[10.5px] font-black tabular-nums">
-                            {dist.gonulluSayisi} Gönüllü
+                          <span
+                            className={`px-2 py-0.5 rounded-lg text-[10.5px] font-black tabular-nums ${
+                              activeCategory === 'rehap'
+                                ? 'bg-orange-600 text-white'
+                                : 'bg-emerald-100 text-emerald-800'
+                            }`}
+                          >
+                            {activeCategory === 'rehap' ? '50 Yatak' : `${dist.gonulluSayisi} Gönüllü`}
                           </span>
-                          <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700" />
+                          <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-orange-700" />
                         </div>
                       </button>
                     ))}
@@ -2007,7 +2346,11 @@ export const TurkeyMap: React.FC<TurkeyMapProps> = ({
               className="flex-1 py-2 px-3 rounded-xl bg-[#00473e] hover:bg-emerald-800 text-white text-xs font-extrabold transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>{focusedProvince.name} Detay Sayfasını Aç</span>
+              <span>
+                {focusedDistrict
+                  ? `${focusedDistrict.name} Detay Sayfasına Git`
+                  : `${focusedProvince.name} Detay Sayfasına Git`}
+              </span>
             </button>
           </div>
         </div>
